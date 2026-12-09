@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101318">
+    <meta name="description" content="Shubham Kumar — Mechanical Engineering profile covering design, FEA, CFD, plant maintenance, piping design, manufacturing and operations.">
+    <title>Resume — Shubham Kumar | Mechanical Engineer</title>
+    <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png?v=1">
+    <link rel="shortcut icon" href="./favicon.ico?v=1">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('portfolio-theme');
+            if (savedTheme === 'dark' || savedTheme === 'light') {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+        } catch (e) { /* Keep the default theme when storage is unavailable. */ }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --white: #FFFFFF;
+            --off: #FBFBFA;
+            --ink: #0A0A0A;
+            --ink-2: #404040;
+            --ink-3: #737373;
+            --orange: #FF4D1A;
+            --blue: #0066FF;
+            --teal: #00C4A7;
+            --violet: #8B5CF6;
+            --border: rgba(0,0,0,.06);
+            --border-s: rgba(0,0,0,.12);
+            --glass: rgba(255,255,255,.68);
+            --f-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --f-mono: 'JetBrains Mono', monospace;
+            --r-lg: 28px;
+            --r-md: 18px;
+            --sh-lg: 0 20px 50px rgba(0,0,0,.055);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; -webkit-font-smoothing:antialiased; }
+        html { scroll-behavior:smooth; scroll-padding-top:110px; font-size:16px; }
+        body { background:var(--off); color:var(--ink); font-family:var(--f-sans); line-height:1.55; overflow-x:hidden; }
+        a { color:inherit; }
+        .grain { position:fixed; inset:0; z-index:9998; pointer-events:none; opacity:.018; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+        .bg-glow { position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
+        .glow-a { position:absolute; top:-18%; right:-12%; width:60vw; height:60vw; background:radial-gradient(circle,rgba(255,77,26,.055),transparent 70%); }
+        .glow-b { position:absolute; bottom:-20%; left:-15%; width:54vw; height:54vw; background:radial-gradient(circle,rgba(0,102,255,.04),transparent 70%); }
+
+        /* Custom cursor — same interaction as the main portfolio. */
+        #cd,#cr { display:none; position:fixed; top:0; left:0; pointer-events:none; border-radius:50%; z-index:10000; transform:translate(-50%,-50%); }
+        #cd { width:6px; height:6px; background:var(--orange); }
+        #cr { width:34px; height:34px; border:1px solid color-mix(in srgb,var(--ink) 30%,transparent); z-index:9999; transition:left .14s ease-out,top .14s ease-out,width .25s ease,height .25s ease,border-color .25s ease,background .25s ease; }
+        body.h #cr { width:52px; height:52px; border-color:var(--orange); background:rgba(255,77,26,.05); }
+        @media (hover:hover) and (pointer:fine) {
+            body { cursor:none; }
+            #cd,#cr { display:block; }
+            a,button { cursor:none; }
+        }
+
+        /* Navigation */
+        nav { position:fixed; top:22px; left:50%; transform:translateX(-50%); z-index:1000; width:calc(100% - 48px); max-width:1160px; height:60px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:0 22px; background:var(--glass); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.45); border-radius:100px; box-shadow:0 10px 30px rgba(0,0,0,.035); transition:all .35s cubic-bezier(.23,1,.32,1); }
+        nav.sc { top:14px; height:52px; background:rgba(255,255,255,.88); box-shadow:0 15px 40px rgba(0,0,0,.065); }
+        .nav-brand { display:flex; align-items:center; gap:10px; text-decoration:none; font-size:.92rem; font-weight:750; letter-spacing:-.03em; white-space:nowrap; }
+        .brand-mark { width:9px; height:9px; border-radius:3px; background:var(--orange); transform:rotate(45deg); }
+        .nav-links { display:flex; align-items:center; gap:3px; padding:4px; border-radius:100px; background:rgba(0,0,0,.035); }
+        .nav-links a { padding:8px 12px; color:var(--ink-3); border-radius:100px; text-decoration:none; font-size:.7rem; font-weight:550; transition:.25s; white-space:nowrap; }
+        .nav-links a:hover,.nav-links a.active { color:var(--ink); background:var(--white); box-shadow:0 2px 10px rgba(0,0,0,.05); }
+        .nav-actions { display:flex; align-items:center; gap:9px; }
+        .theme-toggle { width:38px; height:38px; flex:0 0 38px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border-s); border-radius:50%; background:var(--white); color:var(--ink); font-size:1rem; line-height:1; transition:.25s; }
+        .theme-toggle:hover { color:var(--orange); border-color:var(--orange); transform:translateY(-2px); }
+        .nav-cta { display:inline-flex; align-items:center; gap:8px; padding:10px 17px; border-radius:100px; background:var(--ink); color:var(--white); text-decoration:none; font-size:.72rem; font-weight:650; transition:.25s; white-space:nowrap; }
+        .nav-cta:hover { background:var(--orange); transform:translateY(-2px); }
+
+        .container { width:min(1120px,calc(100% - 48px)); margin:0 auto; }
+        .resume-hero { padding:162px 0 62px; }
+        .hero-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(260px,.72fr); gap:55px; align-items:center; }
+        .eyebrow,.section-kicker { display:flex; align-items:center; gap:11px; color:var(--ink-3); font:500 .62rem/1.4 var(--f-mono); text-transform:uppercase; letter-spacing:.19em; }
+        .eyebrow::before,.section-kicker::before { content:''; width:30px; height:1px; background:var(--ink-3); }
+        h1 { margin-top:22px; max-width:760px; font-size:clamp(2.9rem,6vw,5rem); line-height:.99; letter-spacing:-.067em; font-weight:850; }
+        h1 span { color:var(--orange); }
+        .hero-summary { max-width:690px; margin-top:24px; color:var(--ink-3); font-size:1.02rem; line-height:1.8; font-weight:350; }
+        .hero-summary strong { color:var(--ink); font-weight:650; }
+        .hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:11px; margin-top:28px; }
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:46px; padding:12px 22px; border-radius:100px; text-decoration:none; font-size:.78rem; font-weight:650; transition:.3s cubic-bezier(.23,1,.32,1); }
+        .btn-primary { color:var(--white); background:var(--ink); }
+        .btn-primary:hover { background:var(--orange); transform:translateY(-3px); box-shadow:0 12px 28px rgba(255,77,26,.18); }
+        .btn-secondary { color:var(--ink); background:var(--white); border:1px solid var(--border-s); }
+        .btn-secondary:hover { border-color:var(--ink); transform:translateY(-3px); box-shadow:var(--sh-lg); }
+        .snapshot { padding:28px; border-radius:var(--r-lg); background:var(--white); border:1px solid var(--border); box-shadow:var(--sh-lg); position:relative; overflow:hidden; }
+        .snapshot::before { content:''; position:absolute; top:0; left:0; width:100%; height:3px; background:linear-gradient(90deg,var(--orange),var(--blue),var(--teal)); }
+        .snapshot-label { color:var(--ink-3); font:500 .6rem var(--f-mono); text-transform:uppercase; letter-spacing:.17em; margin-bottom:20px; }
+        .snapshot-row { display:flex; align-items:baseline; justify-content:space-between; gap:15px; padding:13px 0; border-bottom:1px solid var(--border); }
+        .snapshot-row:last-child { border-bottom:0; padding-bottom:0; }
+        .snapshot-value { font-size:1.65rem; line-height:1; letter-spacing:-.055em; font-weight:800; }
+        .snapshot-name { color:var(--ink-3); font-size:.75rem; text-align:right; }
+        .hero-meta { display:flex; flex-wrap:wrap; gap:18px 24px; margin-top:33px; padding-top:21px; border-top:1px solid var(--border); color:var(--ink-3); font:400 .64rem var(--f-mono); letter-spacing:.04em; }
+        .hero-meta a { text-decoration:none; border-bottom:1px solid var(--border-s); }
+        .hero-meta a:hover { color:var(--orange); border-color:var(--orange); }
+
+        section { padding:82px 0; }
+        .section-head { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:34px; }
+        .section-title { margin-top:13px; font-size:clamp(2rem,4.3vw,3.55rem); line-height:1.05; letter-spacing:-.055em; font-weight:820; }
+        .section-title span { color:var(--orange); }
+        .section-note { max-width:330px; color:var(--ink-3); font-size:.82rem; line-height:1.7; }
+        .overview-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:18px; }
+        .panel { padding:30px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); }
+        .panel-kicker { color:var(--ink-3); font:500 .59rem var(--f-mono); letter-spacing:.16em; text-transform:uppercase; margin-bottom:14px; }
+        .panel h3 { font-size:1.25rem; letter-spacing:-.035em; margin-bottom:12px; }
+        .panel p { color:var(--ink-3); font-size:.86rem; line-height:1.8; }
+        .education-line { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:10px; margin-top:24px; padding-top:20px; border-top:1px solid var(--border); }
+        .education-line strong { font-size:.9rem; }
+        .education-line span { color:var(--ink-3); font:500 .62rem var(--f-mono); }
+        .focus-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:19px; }
+        .focus-item { min-height:90px; padding:15px; border-radius:14px; background:var(--off); border:1px solid var(--border); }
+        .focus-item b { display:block; font-size:.78rem; margin-bottom:5px; }
+        .focus-item span { color:var(--ink-3); font-size:.68rem; line-height:1.55; }
+
+        #experience { background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+        .timeline { position:relative; display:flex; flex-direction:column; gap:15px; }
+        .timeline::before { content:''; position:absolute; top:27px; bottom:27px; left:180px; width:1px; background:var(--border-s); }
+        .experience-card { display:grid; grid-template-columns:180px minmax(0,1fr); gap:28px; padding:28px 30px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--off); position:relative; }
+        .experience-card::before { content:''; position:absolute; top:35px; left:174px; width:13px; height:13px; border-radius:50%; background:var(--orange); border:3px solid var(--white); box-shadow:0 0 0 1px var(--border-s); z-index:1; }
+        .exp-date { color:var(--ink-3); font:500 .64rem/1.6 var(--f-mono); letter-spacing:.04em; }
+        .exp-index { display:block; margin-top:10px; color:var(--orange); font:500 .58rem var(--f-mono); letter-spacing:.16em; }
+        .exp-company { color:var(--ink-3); font-size:.75rem; margin-bottom:8px; }
+        .exp-title { font-size:1.25rem; letter-spacing:-.035em; line-height:1.2; margin-bottom:7px; }
+        .exp-bullets { padding-left:17px; color:var(--ink-2); font-size:.82rem; line-height:1.75; }
+        .exp-bullets li { margin-top:5px; padding-left:2px; }
+        .tag-row { display:flex; flex-wrap:wrap; gap:7px; margin-top:15px; }
+        .tag { display:inline-flex; padding:5px 9px; border-radius:6px; background:var(--white); border:1px solid var(--border); color:var(--ink-3); font:400 .58rem var(--f-mono); }
+
+        #projects { background:var(--off); }
+        .project-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+        .project-card { min-height:100%; padding:27px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); display:flex; flex-direction:column; transition:.35s cubic-bezier(.23,1,.32,1); }
+        .project-card:hover { transform:translateY(-5px); box-shadow:var(--sh-lg); border-color:var(--border-s); }
+        .project-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+        .project-no { color:var(--orange); font:500 .61rem var(--f-mono); letter-spacing:.15em; }
+        .project-domain { color:var(--ink-3); font:400 .57rem var(--f-mono); letter-spacing:.08em; text-transform:uppercase; text-align:right; }
+        .project-card h3 { max-width:480px; font-size:1.35rem; line-height:1.18; letter-spacing:-.04em; margin-bottom:10px; }
+        .project-card p { color:var(--ink-3); font-size:.82rem; line-height:1.72; }
+        .project-details { margin:14px 0 0; padding-left:17px; color:var(--ink-2); font-size:.78rem; line-height:1.72; }
+        .project-details li { margin-top:5px; padding-left:2px; }
+        .project-metrics { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; padding-top:18px; }
+        .project-case-link { display:inline-flex; align-items:center; gap:8px; align-self:flex-start; margin-top:18px; color:var(--orange); text-decoration:none; font-size:.76rem; font-weight:700; }
+        .project-case-link span { transition:transform .2s ease; }
+        .project-case-link:hover span { transform:translate(3px,-3px); }
+        .metric { padding:7px 10px; border-radius:8px; background:var(--off); color:var(--ink-2); font:500 .61rem var(--f-mono); }
+
+        #capabilities { background:var(--white); border-top:1px solid var(--border); }
+        .skill-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .skill-card { padding:25px 26px; border-radius:var(--r-lg); background:var(--off); border:1px solid var(--border); }
+        .skill-head { display:flex; align-items:center; gap:12px; margin-bottom:15px; }
+        .skill-marker { width:9px; height:9px; border-radius:3px; background:var(--orange); transform:rotate(45deg); }
+        .skill-card:nth-child(2) .skill-marker { background:var(--blue); }
+        .skill-card:nth-child(3) .skill-marker { background:var(--teal); }
+        .skill-card:nth-child(4) .skill-marker { background:var(--violet); }
+        .skill-card h3 { font-size:.92rem; letter-spacing:-.02em; }
+        .skill-card p { color:var(--ink-3); font-size:.78rem; line-height:1.85; }
+
+        #credentials { background:var(--off); }
+        .credentials-grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:16px; }
+        .credential-panel { min-width:0; padding:28px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); }
+        .credential-panel h3 { font-size:1.1rem; letter-spacing:-.03em; margin-bottom:17px; }
+        .credential-list { min-width:0; list-style:none; display:flex; flex-direction:column; gap:13px; }
+        .credential-list li { min-width:0; display:grid; grid-template-columns:6px minmax(0,1fr); align-items:start; gap:11px; color:var(--ink-2); font-size:.78rem; line-height:1.7; }
+        .credential-list li::before { content:''; grid-column:1; grid-row:1; width:6px; height:6px; margin-top:8px; border-radius:50%; background:var(--orange); }
+        .credential-list li > span { grid-column:2; min-width:0; overflow-wrap:normal; word-break:normal; }
+        .credential-list strong { color:var(--ink); }
+        .download-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:20px; }
+        .download-card { display:flex; flex-direction:column; padding:22px; border-radius:var(--r-md); background:var(--white); border:1px solid var(--border); text-decoration:none; transition:.3s; }
+        .download-card:hover { transform:translateY(-4px); border-color:var(--orange); box-shadow:var(--sh-lg); }
+        .download-type { color:var(--orange); font:500 .57rem var(--f-mono); letter-spacing:.13em; text-transform:uppercase; }
+        .download-card strong { margin-top:10px; font-size:.94rem; letter-spacing:-.025em; }
+        .download-card span:last-child { margin-top:7px; color:var(--ink-3); font-size:.7rem; line-height:1.6; }
+        .download-arrow { margin-top:17px; color:var(--ink); font-size:.8rem; font-weight:700; }
+
+        .contact-band { padding:55px 0 80px; }
+        .contact-inner { display:flex; justify-content:space-between; align-items:center; gap:30px; padding:36px 40px; border-radius:var(--r-lg); background:var(--ink); color:var(--white); overflow:hidden; position:relative; }
+        .contact-inner::after { content:''; position:absolute; width:320px; height:320px; border-radius:50%; right:-80px; top:-170px; background:radial-gradient(circle,rgba(255,77,26,.42),transparent 68%); pointer-events:none; }
+        .contact-kicker { color:rgba(255,255,255,.58); font:500 .58rem var(--f-mono); letter-spacing:.17em; text-transform:uppercase; }
+        .contact-inner h2 { margin-top:9px; font-size:clamp(1.7rem,3.5vw,2.8rem); line-height:1.08; letter-spacing:-.05em; }
+        .contact-inner h2 span { color:var(--orange); }
+        .contact-inner p { margin-top:10px; color:rgba(255,255,255,.64); font-size:.8rem; }
+        .contact-links { position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:9px; }
+        .contact-links a { padding:11px 15px; border-radius:100px; border:1px solid rgba(255,255,255,.22); color:var(--white); font-size:.7rem; font-weight:600; text-decoration:none; transition:.25s; white-space:nowrap; }
+        .contact-links a:hover { color:var(--ink); background:var(--white); }
+        footer { padding:27px 24px 35px; border-top:1px solid var(--border); }
+        .footer-inner { width:min(1120px,100%); margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:15px; color:var(--ink-3); font:400 .59rem var(--f-mono); letter-spacing:.08em; text-transform:uppercase; }
+        .footer-inner a { color:var(--ink-3); text-decoration:none; }
+        .footer-inner a:hover { color:var(--orange); }
+
+        /* Shared theme tokens follow the main portfolio's saved preference. */
+        :root[data-theme="dark"] {
+            color-scheme:dark;
+            --white:#191c22;
+            --off:#101318;
+            --ink:#f2f4f7;
+            --ink-2:#c6cbd3;
+            --ink-3:#929aa6;
+            --border:rgba(255,255,255,.08);
+            --border-s:rgba(255,255,255,.16);
+            --glass:rgba(25,28,34,.82);
+            --sh-lg:0 20px 50px rgba(0,0,0,.28);
+        }
+        :root[data-theme="dark"] nav { border-color:rgba(255,255,255,.1); box-shadow:0 10px 30px rgba(0,0,0,.22); }
+        :root[data-theme="dark"] nav.sc { background:rgba(25,28,34,.93); box-shadow:0 15px 40px rgba(0,0,0,.32); }
+        :root[data-theme="dark"] .nav-links { background:rgba(255,255,255,.06); }
+        :root[data-theme="dark"] .theme-toggle { background:#222731; border-color:rgba(255,255,255,.16); }
+        :root[data-theme="dark"] .experience-card { background:#151920; }
+        :root[data-theme="dark"] .tag { background:#20252d; }
+        :root[data-theme="dark"] .metric { background:#20252d; }
+        :root[data-theme="dark"] .contact-inner { background:#080a0e; }
+
+        @media (max-width:950px) {
+            .hero-grid { grid-template-columns:minmax(0,1.3fr) minmax(230px,.7fr); gap:30px; }
+            .timeline::before { left:146px; }
+            .experience-card { grid-template-columns:146px minmax(0,1fr); gap:25px; }
+            .experience-card::before { left:140px; }
+        }
+        @media (max-width:760px) {
+            nav { width:calc(100% - 28px); padding:0 14px; gap:8px; }
+            .nav-links { display:none; }
+            .nav-brand { font-size:.84rem; }
+            .nav-cta { padding:9px 13px; font-size:.67rem; }
+            .theme-toggle { width:34px; height:34px; flex-basis:34px; }
+            .container { width:min(100% - 36px,600px); }
+            .resume-hero { padding:130px 0 48px; }
+            .hero-grid { grid-template-columns:1fr; gap:27px; }
+            .snapshot { max-width:100%; }
+            .snapshot-row { padding:10px 0; }
+            .hero-meta { gap:12px 18px; }
+            section { padding:62px 0; }
+            .section-head { flex-direction:column; align-items:flex-start; margin-bottom:25px; }
+            .section-note { max-width:560px; }
+            .overview-grid,.credentials-grid { grid-template-columns:1fr; }
+            .timeline::before { left:6px; top:10px; bottom:10px; }
+            .experience-card { grid-template-columns:1fr; gap:10px; padding:24px 22px 24px 27px; }
+            .experience-card::before { left:0; top:27px; width:11px; height:11px; transform:translateX(-50%); }
+            .exp-meta { display:flex; align-items:center; gap:12px; }
+            .exp-index { margin-top:0; }
+            .project-grid,.skill-grid { grid-template-columns:1fr; }
+            .download-grid { grid-template-columns:1fr 1fr; }
+            .contact-inner { flex-direction:column; align-items:flex-start; padding:30px 25px; }
+            .contact-links { margin-top:5px; }
+        }
+        @media (max-width:440px) {
+            h1 { font-size:clamp(2.65rem,12vw,3.5rem); }
+            .container { width:calc(100% - 30px); }
+            .snapshot,.panel,.project-card,.credential-panel { padding:22px; }
+            .focus-list { grid-template-columns:1fr 1fr; }
+            .download-grid { grid-template-columns:1fr; }
+            .hero-actions { flex-direction:column; align-items:stretch; }
+            .hero-actions .btn { width:100%; }
+            .footer-inner { flex-direction:column; text-align:center; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="bg-glow" aria-hidden="true"><div class="glow-a"></div><div class="glow-b"></div></div>
+    <div id="cd" aria-hidden="true"></div><div id="cr" aria-hidden="true"></div>
+
+    <nav id="main-nav" aria-label="Resume navigation">
+        <a class="nav-brand" href="index.html" aria-label="Back to Shubham Kumar's portfolio"><span class="brand-mark"></span>Shubham Kumar</a>
+        <div class="nav-links">
+            <a class="active" href="#overview">Overview</a>
+            <a href="#experience">Experience</a>
+            <a href="#projects">Projects</a>
+            <a href="#capabilities">Skills</a>
+            <a href="#credentials">Credentials</a>
+        </div>
+        <div class="nav-actions">
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><span id="theme-icon" aria-hidden="true">☾</span></button>
+            <a class="nav-cta" href="index.html">Portfolio ↗</a>
+        </div>
+    </nav>
+
+    <main>
+        <header class="resume-hero" id="top">
+            <div class="container">
+                <div class="hero-grid">
+                    <div>
+                        <div class="eyebrow">Engineering profile · DTU '27</div>
+                        <h1>Mechanical engineering,<br>across <span>design</span> and industry.</h1>
+                        <p class="hero-summary">Final-year Mechanical Engineering student at Delhi Technological University, with experience across <strong>plant maintenance, piping design and cryogenic systems</strong>, alongside project work in <strong>product design, structural FEA and CFD</strong>.</p>
+                        <div class="hero-actions">
+                            <a class="btn btn-primary" href="#experience">Explore experience <span aria-hidden="true">↓</span></a>
+                            <a class="btn btn-secondary" href="#downloads">Focused PDF resumes <span aria-hidden="true">↗</span></a>
+                        </div>
+                        <div class="hero-meta">
+                            <span>New Delhi, India</span>
+                            <a href="tel:+917836878701">+91 78368 78701</a>
+                            <a href="mailto:shubham1sure@gmail.com">shubham1sure@gmail.com</a>
+                            <a href="https://github.com/Nothing0g" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                            <a href="https://www.linkedin.com/in/shubham-kumar-diff/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+                        </div>
+                    </div>
+                    <aside class="snapshot" aria-label="Profile at a glance">
+                        <div class="snapshot-label">Profile at a glance</div>
+                        <div class="snapshot-row"><span class="snapshot-value">03</span><span class="snapshot-name">Industry & research<br>internships</span></div>
+                        <div class="snapshot-row"><span class="snapshot-value">05</span><span class="snapshot-name">Selected engineering<br>projects</span></div>
+                        <div class="snapshot-row"><span class="snapshot-value">2027</span><span class="snapshot-name">B.Tech graduation<br>year · DTU</span></div>
+                    </aside>
+                </div>
+            </div>
+        </header>
+
+        <section id="overview">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <div class="section-kicker">01 / Overview</div>
+                        <h2 class="section-title">A broad view of <span>mechanical systems.</span></h2>
+                    </div>
+                    <p class="section-note">My experience connects design-office documentation, plant-side maintenance exposure and simulation-led project work.</p>
+                </div>
+                <div class="overview-grid">
+                    <article class="panel">
+                        <div class="panel-kicker">Education</div>
+                        <h3>Delhi Technological University</h3>
+                        <p>B.Tech in Mechanical Engineering. Coursework includes Manufacturing Technology I &amp; II, Machine Tools, Quality Management, Operations &amp; Supply Chain Management and Industrial Engineering.</p>
+                        <div class="education-line"><strong>New Delhi, India</strong><span>AUG 2023 — MAY 2027</span></div>
+                    </article>
+                    <article class="panel">
+                        <div class="panel-kicker">Engineering focus</div>
+                        <h3>From component behaviour to plant operations.</h3>
+                        <div class="focus-list">
+                            <div class="focus-item"><b>Design &amp; CAD</b><span>Mechanical components, mechanisms and assemblies</span></div>
+                            <div class="focus-item"><b>Simulation</b><span>Structural FEA, topology optimisation and CFD</span></div>
+                            <div class="focus-item"><b>Plant systems</b><span>Piping layouts, turbine maintenance and cryogenics</span></div>
+                            <div class="focus-item"><b>Quality &amp; operations</b><span>Standards, tolerances and manufacturing processes</span></div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="experience">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <div class="section-kicker">02 / Experience</div>
+                        <h2 class="section-title">Learning from <span>real systems.</span></h2>
+                    </div>
+                    <p class="section-note">Three internships spanning power generation, cryogenic research and plant design.</p>
+                </div>
+                <div class="timeline">
+                    <article class="experience-card">
+                        <div class="exp-meta"><div class="exp-date">JUN 2026<br>— JUL 2026</div><span class="exp-index">01 / INDUSTRY</span></div>
+                        <div>
+                            <div class="exp-company">NTPC Limited · Dadri, Gautam Budh Nagar</div>
+                            <h3 class="exp-title">Summer Trainee — Turbine Maintenance Department</h3>
+                            <ul class="exp-bullets">
+                                <li>Studied HP/LP steam turbine operation, rotor dynamics and stage-wise energy conversion at a <strong>2,000 MW coal-based plant</strong>; reviewed lubrication, governing and bearing-inspection protocols under condition-based and preventive maintenance.</li>
+                                <li>Prepared a <strong>40-page technical report</strong> using verified plant data and P&amp;ID references to document turbine maintenance and plant reliability workflows.</li>
+                            </ul>
+                            <div class="tag-row"><span class="tag">Steam turbines</span><span class="tag">Rotor dynamics</span><span class="tag">Preventive maintenance</span><span class="tag">P&amp;ID</span></div>
+                        </div>
+                    </article>
+                    <article class="experience-card">
+                        <div class="exp-meta"><div class="exp-date">DEC 2025<br>— JAN 2026</div><span class="exp-index">02 / RESEARCH</span></div>
+                        <div>
+                            <div class="exp-company">DRDO · Solid State Physics Laboratory (SSPL), New Delhi</div>
+                            <h3 class="exp-title">Research Intern — Cryogenic Refrigeration</h3>
+                            <ul class="exp-bullets">
+                                <li>Analysed Pulse Tube and Dilution Refrigeration cycles, alongside Stirling and Joule–Thomson cryocoolers, focusing on heat transfer for ultra-low-temperature defence electronics.</li>
+                                <li>Reviewed cryogenic schematics and cooling parameters for precision-sensing components operating below <strong>4 K</strong>; co-authored a technical report with senior SSPL scientists.</li>
+                            </ul>
+                            <div class="tag-row"><span class="tag">Pulse Tube Refrigeration</span><span class="tag">Dilution Refrigeration</span><span class="tag">Stirling</span><span class="tag">Joule–Thomson</span></div>
+                        </div>
+                    </article>
+                    <article class="experience-card">
+                        <div class="exp-meta"><div class="exp-date">JUN 2025<br>— JUL 2025</div><span class="exp-index">03 / PLANT DESIGN</span></div>
+                        <div>
+                            <div class="exp-company">Engineers India Limited (EIL) · Gurugram, Haryana</div>
+                            <h3 class="exp-title">Plant Design Intern — Piping Division</h3>
+                            <ul class="exp-bullets">
+                                <li>Drafted and edited piping and equipment layouts in <strong>AutoCAD</strong>, applying ASME/IS piping standards and GD&amp;T; received an <strong>“Excellent”</strong> final evaluation.</li>
+                                <li>Worked with P&amp;IDs, PMS, line lists, MDS and GAD; reviewed CAESAR II load cases for thermal expansion and support loading, and built an automated Excel spend-reporting workflow.</li>
+                            </ul>
+                            <div class="tag-row"><span class="tag">AutoCAD</span><span class="tag">CAESAR II</span><span class="tag">ASME / IS codes</span><span class="tag">GD&amp;T</span><span class="tag">Excel</span></div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="projects">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <div class="section-kicker">03 / Selected projects</div>
+                        <h2 class="section-title">Turning engineering ideas into <span>working models.</span></h2>
+                    </div>
+                    <p class="section-note">Project work across product mechanisms, mechanical assemblies, simulation and manufacturing-planning workflows.<br><a href="projects.html" style="display:inline-flex;margin-top:10px;color:var(--orange);font-weight:700;text-decoration:none">Browse all projects ↗</a></p>
+                </div>
+                <div class="project-grid">
+                    <article class="project-card">
+                        <div class="project-top"><span class="project-no">PROJECT 01</span><span class="project-domain">PRODUCT DESIGN · FEA</span></div>
+                        <h3>POSHA Battery Door Latching Mechanism</h3>
+                        <p>E-reader spindle design exploring a low-part-count latch that balances reliable motion, tolerance risk and manufacturability.</p>
+                        <ul class="project-details">
+                            <li>Selected a <strong>3-part wedge-driven latch</strong> over a 5-part multi-pivot lever and a compliant flexure, reducing degrees of freedom to 2 while avoiding tolerance stack-up and fatigue risks.</li>
+                            <li>FEA showed <strong>40.95 MPa</strong> peak stress against approximately 65 MPa POM/Delrin yield strength (FoS ~1.5); refined the hook fillet and estimated unit cost at about US$0.60 for high-volume injection moulding.</li>
+                        </ul>
+                        <div class="project-metrics"><span class="metric">40.95 MPa peak stress</span><span class="metric">FoS ~1.5</span><span class="metric">Fusion 360 · ANSYS</span></div>
+                        <a class="project-case-link" href="posha.html">Explore full case study <span aria-hidden="true">↗</span></a>
+                    </article>
+                    <article class="project-card">
+                        <div class="project-top"><span class="project-no">PROJECT 02</span><span class="project-domain">MECHANISM · CAD</span></div>
+                        <h3>Differential Gear Assembly</h3>
+                        <p>Bevel-gear differential model built to study torque distribution and variable wheel-speed output.</p>
+                        <ul class="project-details">
+                            <li>Modelled the carrier housing, spider/pinion gears, side gears and splined output shafts in Fusion 360.</li>
+                            <li>Used motion simulation for straight-line and turning conditions to verify gear interaction and differential kinematics.</li>
+                        </ul>
+                        <div class="project-metrics"><span class="metric">Motion simulation</span><span class="metric">Bevel gear train</span><span class="metric">Fusion 360</span></div>
+                    </article>
+                    <article class="project-card">
+                        <div class="project-top"><span class="project-no">PROJECT 03</span><span class="project-domain">STRUCTURAL FEA · OPTIMISATION</span></div>
+                        <h3>FEA &amp; Topology Optimisation of Bike Suspension Arm</h3>
+                        <p>Structural analysis and topology optimisation of a motorcycle rear suspension arm under rated load conditions.</p>
+                        <ul class="project-details">
+                            <li>Explored a redesign targeting <strong>18–30% weight reduction</strong> while maintaining required strength and stiffness.</li>
+                            <li>Evaluated Von Mises stress, deformation and stiffness-to-weight ratio across the redesigned geometry.</li>
+                        </ul>
+                        <div class="project-metrics"><span class="metric">18–30% reduction target</span><span class="metric">ANSYS Workbench</span><span class="metric">Siemens NX</span></div>
+                    </article>
+                    <article class="project-card">
+                        <div class="project-top"><span class="project-no">PROJECT 04</span><span class="project-domain">CFD · AERODYNAMICS</span></div>
+                        <h3>CFD Analysis of Rear Car Spoiler</h3>
+                        <p>Computational study of drag coefficient and downforce distribution across different spoiler geometries.</p>
+                        <ul class="project-details">
+                            <li>Ran simulations using <strong>k-epsilon and k-omega SST</strong> turbulence models to assess aerodynamic performance.</li>
+                            <li>Project analysis reported a <strong>20–25% increase in downforce</strong> and <strong>5–12% drag reduction</strong> through iterative geometry optimisation and mesh refinement.</li>
+                        </ul>
+                        <div class="project-metrics"><span class="metric">k-ε / k-ω SST</span><span class="metric">ANSYS Fluent</span><span class="metric">Mesh refinement</span></div>
+                    </article>
+                    <article class="project-card">
+                        <div class="project-top"><span class="project-no">PROJECT 05</span><span class="project-domain">MANUFACTURING · PP / MRP</span></div>
+                        <h3>SAP-Style PP / MRP Planning Simulator</h3>
+                        <p>An independent Python and SQLite simulation of selected Production Planning concepts for a bicycle front-suspension fork assembly.</p>
+                        <ul class="project-details">
+                            <li>Built multi-level <strong>BOM explosion</strong> and parent-before-component planning, then netted dated demand against unrestricted stock while protecting safety stock and rounding shortages to lot-size multiples.</li>
+                            <li>Generated simulated <strong>in-house and purchase replenishment suggestions</strong>, with calendar-day lead-time offsets, a CSV report, input validation and BOM-cycle checks. The sample run produces 17 simulated planned orders.</li>
+                        </ul>
+                        <div class="project-metrics"><span class="metric">Python 3.10+</span><span class="metric">SQLite</span><span class="metric">8 automated tests</span><span class="metric">CSV output</span></div>
+                        <a class="project-case-link" href="sap-mrp.html">Explore full case study <span aria-hidden="true">↗</span></a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="capabilities">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <div class="section-kicker">04 / Capabilities</div>
+                        <h2 class="section-title">Tools, methods &amp; <span>engineering knowledge.</span></h2>
+                    </div>
+                    <p class="section-note">Technical tools and domain knowledge drawn from both design/simulation and manufacturing/operations work.</p>
+                </div>
+                <div class="skill-grid">
+                    <article class="skill-card"><div class="skill-head"><span class="skill-marker"></span><h3>CAD &amp; Mechanical Design</h3></div><p>Siemens NX · SolidWorks · AutoCAD · Fusion 360 · Mechanism design · Assembly modelling</p></article>
+                    <article class="skill-card"><div class="skill-head"><span class="skill-marker"></span><h3>Simulation &amp; Analysis</h3></div><p>ANSYS Mechanical · ANSYS Fluent · FEA · CFD · Topology optimisation · CAESAR II · MATLAB</p></article>
+                    <article class="skill-card"><div class="skill-head"><span class="skill-marker"></span><h3>Plant, Piping &amp; Quality</h3></div><p>P&amp;ID · PMS · Line lists · MDS · GAD · ASME B31.3 · IS piping codes · GD&amp;T · Tolerance analysis · Six Sigma fundamentals</p></article>
+                    <article class="skill-card"><div class="skill-head"><span class="skill-marker"></span><h3>Manufacturing &amp; Operations</h3></div><p>Manufacturing Technology I &amp; II · Machine Tools · Quality Management · Operations &amp; Supply Chain Management · Industrial Engineering · MS Excel · Python (Pandas)</p></article>
+                    <article class="skill-card"><div class="skill-head"><span class="skill-marker"></span><h3>Planning Systems &amp; Data</h3></div><p>Python · SQLite · CSV-based demand planning · Multi-level BOM structures · Inventory netting · SAP-style PP / MRP concepts (independent simulation)</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section id="credentials">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <div class="section-kicker">05 / Credentials</div>
+                        <h2 class="section-title">Learning, service &amp; <span>recognition.</span></h2>
+                    </div>
+                    <p class="section-note">Professional training, academic recognition and leadership outside the classroom.</p>
+                </div>
+                <div class="credentials-grid">
+                    <article class="credential-panel">
+                        <h3>Certifications</h3>
+                        <ul class="credential-list">
+                            <li><span>3D Modeling for 3D Printing and Laser Cutting on Fusion 360 — <strong>Packt</strong></span></li>
+                            <li><span>SOLIDWORKS Advanced Sketching and Reference Geometry</span></li>
+                            <li><span>Innovate with ANSYS Simulation Tools</span></li>
+                            <li><span>Practical MATLAB Skills — <strong>MathWorks</strong></span></li>
+                        </ul>
+                    </article>
+                    <article class="credential-panel">
+                        <h3>Achievements &amp; leadership</h3>
+                        <ul class="credential-list">
+                            <li><span><strong>Dell Aspire Scholar (2023, 2024):</strong> selected by the Michael &amp; Susan Dell Foundation for academic merit and leadership potential.</span></li>
+                            <li><span><strong>NCC A Certificate</strong>; Independence Day Cadet, represented Delhi at the Red Fort and was invited to meet the Prime Minister.</span></li>
+                            <li><span><strong>House Captain:</strong> led the Fraternity team to multiple inter-house gold medals.</span></li>
+                            <li><span><strong>DTU volunteer:</strong> guided incoming students and their families.</span></li>
+                        </ul>
+                    </article>
+                </div>
+                <div id="downloads" class="download-grid">
+                    <a class="download-card" href="assets/Shubham_Amech.pdf" target="_blank" rel="noopener noreferrer">
+                        <span class="download-type">Focused resume · PDF</span>
+                        <strong>Manufacturing &amp; Operations</strong>
+                        <span>Plant maintenance, piping design, quality, manufacturing and supply chain.</span>
+                        <span class="download-arrow">Open PDF ↗</span>
+                    </a>
+                    <a class="download-card" href="assets/Shubham_Mech.pdf" target="_blank" rel="noopener noreferrer">
+                        <span class="download-type">Focused resume · PDF</span>
+                        <strong>Mechanical Design &amp; Simulation</strong>
+                        <span>CAD, structural FEA, topology optimisation, CFD and product design.</span>
+                        <span class="download-arrow">Open PDF ↗</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="contact-band" id="contact">
+            <div class="container">
+                <div class="contact-inner">
+                    <div>
+                        <div class="contact-kicker">Let's connect</div>
+                        <h2>Engineering starts with a <span>conversation.</span></h2>
+                        <p>New Delhi, India · shubham1sure@gmail.com</p>
+                    </div>
+                    <div class="contact-links">
+                        <a href="mailto:shubham1sure@gmail.com">Email ↗</a>
+                        <a href="https://www.linkedin.com/in/shubham-kumar-diff/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+                        <a href="https://github.com/Nothing0g" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner"><span>© 2026 · Shubham Kumar</span><span>Mechanical Engineering · DTU</span><a href="#top">Back to top ↑</a></div>
+    </footer>
+
+    <script>
+        const root = document.documentElement;
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        function applyTheme(theme) {
+            const dark = theme === 'dark';
+            root.setAttribute('data-theme', dark ? 'dark' : 'light');
+            themeIcon.textContent = dark ? '☀' : '☾';
+            const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+            themeToggle.setAttribute('aria-label', label);
+            themeToggle.setAttribute('title', label);
+            themeToggle.setAttribute('aria-pressed', String(dark));
+            try { localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light'); } catch (e) { /* Page theme still changes. */ }
+        }
+        applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+        themeToggle.addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+        const nav = document.getElementById('main-nav');
+        const onScroll = () => nav.classList.toggle('sc', window.scrollY > 60);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        const cursorDot = document.getElementById('cd');
+        const cursorRing = document.getElementById('cr');
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            window.addEventListener('mousemove', (event) => {
+                cursorDot.style.left = event.clientX + 'px';
+                cursorDot.style.top = event.clientY + 'px';
+                cursorRing.style.left = event.clientX + 'px';
+                cursorRing.style.top = event.clientY + 'px';
+            }, { passive: true });
+            document.addEventListener('pointerover', (event) => {
+                if (event.target.closest('a, button')) document.body.classList.add('h');
+            });
+            document.addEventListener('pointerout', (event) => {
+                if (event.target.closest('a, button')) document.body.classList.remove('h');
+            });
+        }
+    </script>
+</body>
+</html>
