@@ -1,8 +1,0 @@
-PORTFOLIO UPDATE — SAP PP / MRP SIMULATOR
-
-Upload the contents of this ZIP to the root of your GitHub Pages repository. Keep the assets/ folder intact.
-
-HTML pages: index.html, resume.html, posha.html, sap-mrp.html
-Assets: favicon files, focused resume PDFs, POSHA report PDF.
-
-The SAP PP / MRP source project remains in its GitHub repository; this portfolio case study links to its README, planning notes, debugging log and source code.
