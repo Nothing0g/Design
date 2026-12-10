@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Bike Suspension Arm">
+<defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#202d3a" stroke-width="1"/></pattern><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#15212d"/><stop offset="1" stop-color="#111820"/></linearGradient></defs>
+<rect width="800" height="450" fill="url(#bg)"/><rect width="800" height="450" fill="url(#g)"/>
+<path d="M28 77H772" stroke="#687d92" opacity=".35"/><text x="34" y="39" fill="#dfe8f1" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="1.8">BIKE SUSPENSION ARM</text><text x="34" y="61" fill="#ff5b2e" font-family="monospace" font-size="10" letter-spacing="2">TOPOLOGY OPTIMISATION · STRUCTURAL FEA · SIEMENS NX</text>
+
+<g fill="#273544" stroke="#95a9bf" stroke-width="4" stroke-linejoin="round">
+ <path d="M140 265 L240 165 Q254 150 275 159 L600 255 Q621 262 616 284 L603 322 Q597 341 577 337 L430 291 L305 345 Q284 353 267 338 L150 292 Q126 283 140 265Z"/>
+ <path d="M240 165L305 345M275 159L430 291M430 291L603 322" fill="none" stroke="#728ba3" stroke-width="2"/>
+ <circle cx="190" cy="267" r="42" fill="#101820"/><circle cx="190" cy="267" r="17" fill="#314456"/>
+ <circle cx="590" cy="296" r="37" fill="#101820"/><circle cx="590" cy="296" r="15" fill="#314456"/>
+ <circle cx="281" cy="183" r="19" fill="#101820"/><circle cx="281" cy="183" r="7" fill="#314456"/>
+</g>
+<g fill="none" stroke="#ff5b2e" stroke-width="2"><path d="M190 205V145H103M590 340V382H698"/><path d="M103 145l11-6m-11 6 11 6M698 382l-11-6m11 6-11 6"/></g>
+<g fill="#dfe8f1" font-family="monospace" font-size="12"><text x="105" y="132">MOUNT A</text><text x="650" y="402">MOUNT B</text><text x="340" y="390" fill="#ff5b2e">TOPOLOGY-OPTIMISED LINK</text></g>
+<path d="M30 414H770" stroke="#ff5b2e" stroke-width="2" opacity=".9"/><text x="34" y="435" fill="#687d92" font-family="monospace" font-size="10" letter-spacing="1.6">ENGINEERING PROJECT  /  SHUBHAM KUMAR</text></svg>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101318">
+    <meta name="description" content="POSHA battery door latching mechanism case study by Shubham Kumar: concept selection, wedge kinematics, static structural validation, materials and manufacturing.">
+    <title>POSHA Battery Door Mechanism — Shubham Kumar</title>
+    <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png?v=1">
+    <link rel="shortcut icon" href="./favicon.ico?v=1">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('portfolio-theme');
+            if (savedTheme === 'dark' || savedTheme === 'light') {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+        } catch (e) { /* Keep the default theme when storage is unavailable. */ }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --white: #FFFFFF;
+            --off: #FBFBFA;
+            --ink: #0A0A0A;
+            --ink-2: #404040;
+            --ink-3: #737373;
+            --orange: #FF4D1A;
+            --blue: #0066FF;
+            --teal: #00C4A7;
+            --violet: #8B5CF6;
+            --border: rgba(0,0,0,.06);
+            --border-s: rgba(0,0,0,.12);
+            --glass: rgba(255,255,255,.68);
+            --f-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --f-mono: 'JetBrains Mono', monospace;
+            --r-lg: 28px;
+            --r-md: 18px;
+            --sh-lg: 0 20px 50px rgba(0,0,0,.055);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; -webkit-font-smoothing:antialiased; }
+        html { scroll-behavior:smooth; scroll-padding-top:110px; font-size:16px; }
+        body { background:var(--off); color:var(--ink); font-family:var(--f-sans); line-height:1.55; overflow-x:hidden; }
+        a { color:inherit; }
+        .grain { position:fixed; inset:0; z-index:9998; pointer-events:none; opacity:.018; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+        .bg-glow { position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
+        .glow-a { position:absolute; top:-18%; right:-12%; width:60vw; height:60vw; background:radial-gradient(circle,rgba(255,77,26,.055),transparent 70%); }
+        .glow-b { position:absolute; bottom:-20%; left:-15%; width:54vw; height:54vw; background:radial-gradient(circle,rgba(0,102,255,.04),transparent 70%); }
+
+        /* Custom cursor — same interaction as the main portfolio. */
+        #cd,#cr { display:none; position:fixed; top:0; left:0; pointer-events:none; border-radius:50%; z-index:10000; transform:translate(-50%,-50%); }
+        #cd { width:6px; height:6px; background:var(--orange); }
+        #cr { width:34px; height:34px; border:1px solid color-mix(in srgb,var(--ink) 30%,transparent); z-index:9999; transition:left .14s ease-out,top .14s ease-out,width .25s ease,height .25s ease,border-color .25s ease,background .25s ease; }
+        body.h #cr { width:52px; height:52px; border-color:var(--orange); background:rgba(255,77,26,.05); }
+        @media (hover:hover) and (pointer:fine) {
+            body { cursor:none; }
+            #cd,#cr { display:block; }
+            a,button { cursor:none; }
+        }
+
+        /* Navigation */
+        nav { position:fixed; top:22px; left:50%; transform:translateX(-50%); z-index:1000; width:calc(100% - 48px); max-width:1160px; height:60px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:0 22px; background:var(--glass); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.45); border-radius:100px; box-shadow:0 10px 30px rgba(0,0,0,.035); transition:all .35s cubic-bezier(.23,1,.32,1); }
+        nav.sc { top:14px; height:52px; background:rgba(255,255,255,.88); box-shadow:0 15px 40px rgba(0,0,0,.065); }
+        .nav-brand { display:flex; align-items:center; gap:10px; text-decoration:none; font-size:.92rem; font-weight:750; letter-spacing:-.03em; white-space:nowrap; }
+        .brand-mark { width:9px; height:9px; border-radius:3px; background:var(--orange); transform:rotate(45deg); }
+        .nav-links { display:flex; align-items:center; gap:3px; padding:4px; border-radius:100px; background:rgba(0,0,0,.035); }
+        .nav-links a { padding:8px 12px; color:var(--ink-3); border-radius:100px; text-decoration:none; font-size:.7rem; font-weight:550; transition:.25s; white-space:nowrap; }
+        .nav-links a:hover,.nav-links a.active { color:var(--ink); background:var(--white); box-shadow:0 2px 10px rgba(0,0,0,.05); }
+        .nav-actions { display:flex; align-items:center; gap:9px; }
+        .theme-toggle { width:44px; height:44px; flex:0 0 44px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border-s); border-radius:50%; background:var(--white); color:var(--ink); font-size:1rem; line-height:1; transition:.25s; }
+        .theme-toggle:hover { color:var(--orange); border-color:var(--orange); }
+        .nav-cta { display:inline-flex; align-items:center; gap:8px; padding:10px 17px; border-radius:100px; background:var(--ink); color:var(--white); text-decoration:none; font-size:.72rem; font-weight:650; transition:.25s; white-space:nowrap; }
+        .nav-cta:hover { background:var(--orange); transform:translateY(-2px); }
+
+        .container { width:min(1120px,calc(100% - 48px)); margin:0 auto; }
+        .resume-hero { padding:162px 0 62px; }
+        .hero-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(260px,.72fr); gap:55px; align-items:center; }
+        .eyebrow,.section-kicker { display:flex; align-items:center; gap:11px; color:var(--ink-3); font:500 .62rem/1.4 var(--f-mono); text-transform:uppercase; letter-spacing:.19em; }
+        .eyebrow::before,.section-kicker::before { content:''; width:30px; height:1px; background:var(--ink-3); }
+        h1 { margin-top:22px; max-width:760px; font-size:clamp(2.9rem,6vw,5rem); line-height:.99; letter-spacing:-.067em; font-weight:850; }
+        h1 span { color:var(--orange); }
+        .hero-summary { max-width:690px; margin-top:24px; color:var(--ink-3); font-size:1.02rem; line-height:1.8; font-weight:350; }
+        .hero-summary strong { color:var(--ink); font-weight:650; }
+        .hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:11px; margin-top:28px; }
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:46px; padding:12px 22px; border-radius:100px; text-decoration:none; font-size:.78rem; font-weight:650; transition:.3s cubic-bezier(.23,1,.32,1); }
+        .btn-primary { color:var(--white); background:var(--ink); }
+        .btn-primary:hover { background:var(--orange); transform:translateY(-3px); box-shadow:0 12px 28px rgba(255,77,26,.18); }
+        .btn-secondary { color:var(--ink); background:var(--white); border:1px solid var(--border-s); }
+        .btn-secondary:hover { border-color:var(--ink); transform:translateY(-3px); box-shadow:var(--sh-lg); }
+        .snapshot { padding:28px; border-radius:var(--r-lg); background:var(--white); border:1px solid var(--border); box-shadow:var(--sh-lg); position:relative; overflow:hidden; }
+        .snapshot::before { content:''; position:absolute; top:0; left:0; width:100%; height:3px; background:linear-gradient(90deg,var(--orange),var(--blue),var(--teal)); }
+        .snapshot-label { color:var(--ink-3); font:500 .6rem var(--f-mono); text-transform:uppercase; letter-spacing:.17em; margin-bottom:20px; }
+        .snapshot-row { display:flex; align-items:baseline; justify-content:space-between; gap:15px; padding:13px 0; border-bottom:1px solid var(--border); }
+        .snapshot-row:last-child { border-bottom:0; padding-bottom:0; }
+        .snapshot-value { font-size:1.65rem; line-height:1; letter-spacing:-.055em; font-weight:800; }
+        .snapshot-name { color:var(--ink-3); font-size:.75rem; text-align:right; }
+        .hero-meta { display:flex; flex-wrap:wrap; gap:18px 24px; margin-top:33px; padding-top:21px; border-top:1px solid var(--border); color:var(--ink-3); font:400 .64rem var(--f-mono); letter-spacing:.04em; }
+        .hero-meta a { text-decoration:none; border-bottom:1px solid var(--border-s); }
+        .hero-meta a:hover { color:var(--orange); border-color:var(--orange); }
+
+        section { padding:82px 0; }
+        .section-head { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:34px; }
+        .section-title { margin-top:13px; font-size:clamp(2rem,4.3vw,3.55rem); line-height:1.05; letter-spacing:-.055em; font-weight:820; }
+        .section-title span { color:var(--orange); }
+        .section-note { max-width:330px; color:var(--ink-3); font-size:.82rem; line-height:1.7; }
+        .overview-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:18px; }
+        .panel { padding:30px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); }
+        .panel-kicker { color:var(--ink-3); font:500 .59rem var(--f-mono); letter-spacing:.16em; text-transform:uppercase; margin-bottom:14px; }
+        .panel h3 { font-size:1.25rem; letter-spacing:-.035em; margin-bottom:12px; }
+        .panel p { color:var(--ink-3); font-size:.86rem; line-height:1.8; }
+        .education-line { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:10px; margin-top:24px; padding-top:20px; border-top:1px solid var(--border); }
+        .education-line strong { font-size:.9rem; }
+        .education-line span { color:var(--ink-3); font:500 .62rem var(--f-mono); }
+        .focus-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:19px; }
+        .focus-item { min-height:90px; padding:15px; border-radius:14px; background:var(--off); border:1px solid var(--border); }
+        .focus-item b { display:block; font-size:.78rem; margin-bottom:5px; }
+        .focus-item span { color:var(--ink-3); font-size:.68rem; line-height:1.55; }
+
+        #experience { background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+        .timeline { position:relative; display:flex; flex-direction:column; gap:15px; }
+        .timeline::before { content:''; position:absolute; top:27px; bottom:27px; left:180px; width:1px; background:var(--border-s); }
+        .experience-card { display:grid; grid-template-columns:180px minmax(0,1fr); gap:28px; padding:28px 30px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--off); position:relative; }
+        .experience-card::before { content:''; position:absolute; top:35px; left:174px; width:13px; height:13px; border-radius:50%; background:var(--orange); border:3px solid var(--white); box-shadow:0 0 0 1px var(--border-s); z-index:1; }
+        .exp-date { color:var(--ink-3); font:500 .64rem/1.6 var(--f-mono); letter-spacing:.04em; }
+        .exp-index { display:block; margin-top:10px; color:var(--orange); font:500 .58rem var(--f-mono); letter-spacing:.16em; }
+        .exp-company { color:var(--ink-3); font-size:.75rem; margin-bottom:8px; }
+        .exp-title { font-size:1.25rem; letter-spacing:-.035em; line-height:1.2; margin-bottom:7px; }
+        .exp-bullets { padding-left:17px; color:var(--ink-2); font-size:.82rem; line-height:1.75; }
+        .exp-bullets li { margin-top:5px; padding-left:2px; }
+        .tag-row { display:flex; flex-wrap:wrap; gap:7px; margin-top:15px; }
+        .tag { display:inline-flex; padding:5px 9px; border-radius:6px; background:var(--white); border:1px solid var(--border); color:var(--ink-3); font:400 .58rem var(--f-mono); }
+
+        #projects { background:var(--off); }
+        .project-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+        .project-card { min-height:100%; padding:27px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); display:flex; flex-direction:column; transition:.35s cubic-bezier(.23,1,.32,1); }
+        .project-card:hover { transform:translateY(-5px); box-shadow:var(--sh-lg); border-color:var(--border-s); }
+        .project-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+        .project-no { color:var(--orange); font:500 .61rem var(--f-mono); letter-spacing:.15em; }
+        .project-domain { color:var(--ink-3); font:400 .57rem var(--f-mono); letter-spacing:.08em; text-transform:uppercase; text-align:right; }
+        .project-card h3 { max-width:480px; font-size:1.35rem; line-height:1.18; letter-spacing:-.04em; margin-bottom:10px; }
+        .project-card p { color:var(--ink-3); font-size:.82rem; line-height:1.72; }
+        .project-details { margin:14px 0 0; padding-left:17px; color:var(--ink-2); font-size:.78rem; line-height:1.72; }
+        .project-details li { margin-top:5px; padding-left:2px; }
+        .project-metrics { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; padding-top:18px; }
+        .project-case-link { display:inline-flex; align-items:center; gap:8px; align-self:flex-start; margin-top:18px; color:var(--orange); text-decoration:none; font-size:.76rem; font-weight:700; }
+        .project-case-link span { transition:transform .2s ease; }
+        .project-case-link:hover span { transform:translate(3px,-3px); }
+        .metric { padding:7px 10px; border-radius:8px; background:var(--off); color:var(--ink-2); font:500 .61rem var(--f-mono); }
+
+        #capabilities { background:var(--white); border-top:1px solid var(--border); }
+        .skill-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .skill-card { padding:25px 26px; border-radius:var(--r-lg); background:var(--off); border:1px solid var(--border); }
+        .skill-head { display:flex; align-items:center; gap:12px; margin-bottom:15px; }
+        .skill-marker { width:9px; height:9px; border-radius:3px; background:var(--orange); transform:rotate(45deg); }
+        .skill-card:nth-child(2) .skill-marker { background:var(--blue); }
+        .skill-card:nth-child(3) .skill-marker { background:var(--teal); }
+        .skill-card:nth-child(4) .skill-marker { background:var(--violet); }
+        .skill-card h3 { font-size:.92rem; letter-spacing:-.02em; }
+        .skill-card p { color:var(--ink-3); font-size:.78rem; line-height:1.85; }
+
+        #credentials { background:var(--off); }
+        .credentials-grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:16px; }
+        .credential-panel { min-width:0; padding:28px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); }
+        .credential-panel h3 { font-size:1.1rem; letter-spacing:-.03em; margin-bottom:17px; }
+        .credential-list { min-width:0; list-style:none; display:flex; flex-direction:column; gap:13px; }
+        .credential-list li { min-width:0; display:grid; grid-template-columns:6px minmax(0,1fr); align-items:start; gap:11px; color:var(--ink-2); font-size:.78rem; line-height:1.7; }
+        .credential-list li::before { content:''; grid-column:1; grid-row:1; width:6px; height:6px; margin-top:8px; border-radius:50%; background:var(--orange); }
+        .credential-list li > span { grid-column:2; min-width:0; overflow-wrap:normal; word-break:normal; }
+        .credential-list strong { color:var(--ink); }
+        .download-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:20px; }
+        .download-card { display:flex; flex-direction:column; padding:22px; border-radius:var(--r-md); background:var(--white); border:1px solid var(--border); text-decoration:none; transition:.3s; }
+        .download-card:hover { transform:translateY(-4px); border-color:var(--orange); box-shadow:var(--sh-lg); }
+        .download-type { color:var(--orange); font:500 .57rem var(--f-mono); letter-spacing:.13em; text-transform:uppercase; }
+        .download-card strong { margin-top:10px; font-size:.94rem; letter-spacing:-.025em; }
+        .download-card span:last-child { margin-top:7px; color:var(--ink-3); font-size:.7rem; line-height:1.6; }
+        .download-arrow { margin-top:17px; color:var(--ink); font-size:.8rem; font-weight:700; }
+
+        .contact-band { padding:55px 0 80px; }
+        .contact-inner { display:flex; justify-content:space-between; align-items:center; gap:30px; padding:36px 40px; border-radius:var(--r-lg); background:var(--ink); color:var(--white); overflow:hidden; position:relative; }
+        .contact-inner::after { content:''; position:absolute; width:320px; height:320px; border-radius:50%; right:-80px; top:-170px; background:radial-gradient(circle,rgba(255,77,26,.42),transparent 68%); pointer-events:none; }
+        .contact-kicker { color:rgba(255,255,255,.58); font:500 .58rem var(--f-mono); letter-spacing:.17em; text-transform:uppercase; }
+        .contact-inner h2 { margin-top:9px; font-size:clamp(1.7rem,3.5vw,2.8rem); line-height:1.08; letter-spacing:-.05em; }
+        .contact-inner h2 span { color:var(--orange); }
+        .contact-inner p { margin-top:10px; color:rgba(255,255,255,.64); font-size:.8rem; }
+        .contact-links { position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:9px; }
+        .contact-links a { padding:11px 15px; border-radius:100px; border:1px solid rgba(255,255,255,.22); color:var(--white); font-size:.7rem; font-weight:600; text-decoration:none; transition:.25s; white-space:nowrap; }
+        .contact-links a:hover { color:var(--ink); background:var(--white); }
+        footer { padding:27px 24px 35px; border-top:1px solid var(--border); }
+        .footer-inner { width:min(1120px,100%); margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:15px; color:var(--ink-3); font:400 .59rem var(--f-mono); letter-spacing:.08em; text-transform:uppercase; }
+        .footer-inner a { color:var(--ink-3); text-decoration:none; }
+        .footer-inner a:hover { color:var(--orange); }
+
+        /* Shared theme tokens follow the main portfolio's saved preference. */
+        :root[data-theme="dark"] {
+            color-scheme:dark;
+            --white:#191c22;
+            --off:#101318;
+            --ink:#f2f4f7;
+            --ink-2:#c6cbd3;
+            --ink-3:#929aa6;
+            --border:rgba(255,255,255,.08);
+            --border-s:rgba(255,255,255,.16);
+            --glass:rgba(25,28,34,.82);
+            --sh-lg:0 20px 50px rgba(0,0,0,.28);
+        }
+        :root[data-theme="dark"] nav { border-color:rgba(255,255,255,.1); box-shadow:0 10px 30px rgba(0,0,0,.22); }
+        :root[data-theme="dark"] nav.sc { background:rgba(25,28,34,.93); box-shadow:0 15px 40px rgba(0,0,0,.32); }
+        :root[data-theme="dark"] .nav-links { background:rgba(255,255,255,.06); }
+        :root[data-theme="dark"] .theme-toggle { background:#222731; border-color:rgba(255,255,255,.16); }
+        :root[data-theme="dark"] .experience-card { background:#151920; }
+        :root[data-theme="dark"] .tag { background:#20252d; }
+        :root[data-theme="dark"] .metric { background:#20252d; }
+        :root[data-theme="dark"] .contact-inner { background:#080a0e; }
+
+        @media (max-width:950px) {
+            .hero-grid { grid-template-columns:minmax(0,1.3fr) minmax(230px,.7fr); gap:30px; }
+            .timeline::before { left:146px; }
+            .experience-card { grid-template-columns:146px minmax(0,1fr); gap:25px; }
+            .experience-card::before { left:140px; }
+        }
+        @media (max-width:760px) {
+            nav { width:calc(100% - 28px); padding:0 14px; gap:8px; }
+            .nav-links { display:none; }
+            .nav-brand { font-size:.84rem; }
+            .nav-cta { padding:9px 13px; font-size:.67rem; }
+            .theme-toggle { width:34px; height:34px; flex-basis:34px; }
+            .container { width:min(100% - 36px,600px); }
+            .resume-hero { padding:130px 0 48px; }
+            .hero-grid { grid-template-columns:1fr; gap:27px; }
+            .snapshot { max-width:100%; }
+            .snapshot-row { padding:10px 0; }
+            .hero-meta { gap:12px 18px; }
+            section { padding:62px 0; }
+            .section-head { flex-direction:column; align-items:flex-start; margin-bottom:25px; }
+            .section-note { max-width:560px; }
+            .overview-grid,.credentials-grid { grid-template-columns:1fr; }
+            .timeline::before { left:6px; top:10px; bottom:10px; }
+            .experience-card { grid-template-columns:1fr; gap:10px; padding:24px 22px 24px 27px; }
+            .experience-card::before { left:0; top:27px; width:11px; height:11px; transform:translateX(-50%); }
+            .exp-meta { display:flex; align-items:center; gap:12px; }
+            .exp-index { margin-top:0; }
+            .project-grid,.skill-grid { grid-template-columns:1fr; }
+            .download-grid { grid-template-columns:1fr 1fr; }
+            .contact-inner { flex-direction:column; align-items:flex-start; padding:30px 25px; }
+            .contact-links { margin-top:5px; }
+        }
+        @media (max-width:440px) {
+            h1 { font-size:clamp(2.65rem,12vw,3.5rem); }
+            .container { width:calc(100% - 30px); }
+            .snapshot,.panel,.project-card,.credential-panel { padding:22px; }
+            .focus-list { grid-template-columns:1fr 1fr; }
+            .download-grid { grid-template-columns:1fr; }
+            .hero-actions { flex-direction:column; align-items:stretch; }
+            .hero-actions .btn { width:100%; }
+            .footer-inner { flex-direction:column; text-align:center; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
+        }
+
+        .case-hero { padding-bottom:48px; }
+        .case-hero-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(260px,.75fr); gap:38px; align-items:center; margin-top:22px; }
+        .case-hero h1 { margin-top:0; }
+        .case-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+        .case-grid .panel { min-width:0; }
+        .tag-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+        .tag { padding:7px 10px; border-radius:100px; background:#f0f1f2; color:var(--ink-2); font:500 .62rem var(--f-mono); }
+        .steps { display:grid; gap:16px; }
+        .steps div { display:grid; gap:3px; padding-left:16px; border-left:2px solid var(--orange); }
+        .steps b { font-size:.83rem; } .steps span { color:var(--ink-3); font-size:.78rem; }
+        .case-callout { margin-top:18px; padding:24px 28px; border:1px solid var(--border-s); border-radius:var(--r-md); background:var(--white); display:flex; align-items:center; gap:24px; }
+        .callout-kicker { flex:0 0 auto; color:var(--orange); font:500 .62rem var(--f-mono); text-transform:uppercase; letter-spacing:.14em; }
+        .case-callout p { color:var(--ink-2); font-size:.9rem; }
+        .alt-section { background:var(--off); }
+        .concept-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+        .concept-card { padding:25px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--white); }
+        .concept-card.selected { border-color:rgba(255,77,26,.5); box-shadow:0 12px 35px rgba(255,77,26,.07); }
+        .concept-status { display:inline-block; color:var(--ink-3); font:500 .6rem var(--f-mono); text-transform:uppercase; letter-spacing:.14em; margin-bottom:16px; }
+        .concept-card.selected .concept-status { color:var(--orange); }
+        .concept-card h3 { font-size:1.15rem; letter-spacing:-.03em; }
+        .concept-number { margin:10px 0; color:var(--orange); font:500 .68rem var(--f-mono); }
+        .concept-card p { color:var(--ink-3); font-size:.8rem; line-height:1.75; }
+        .metric-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+        .metric-panel { min-width:0; padding:22px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-md); }
+        .metric-panel span { display:block; color:var(--ink-3); font:500 .58rem var(--f-mono); text-transform:uppercase; letter-spacing:.08em; }
+        .metric-panel strong { display:block; margin:14px 0 8px; font-size:clamp(1.65rem,3vw,2.35rem); letter-spacing:-.06em; }
+        .metric-panel small { font-size:.75rem; color:var(--ink-3); }
+        .metric-panel p { color:var(--ink-3); font-size:.72rem; line-height:1.6; }
+        .case-grid-lower { margin-top:18px; }
+        .materials-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 30px; border-top:1px solid var(--border-s); }
+        .material-row { display:flex; justify-content:space-between; gap:20px; padding:18px 0; border-bottom:1px solid var(--border-s); }
+        .material-row b { flex:0 0 38%; font-size:.78rem; }
+        .material-row span { color:var(--ink-3); text-align:right; font-size:.78rem; }
+        .next-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+        .next-grid article { padding:24px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--white); }
+        .next-grid article > span { color:var(--orange); font:500 .7rem var(--f-mono); }
+        .next-grid h3 { margin:13px 0 8px; font-size:1.05rem; }
+        .next-grid p { color:var(--ink-3); font-size:.78rem; line-height:1.75; }
+        .report-toolbar { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:20px 22px; margin-bottom:14px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-md); }
+        .report-toolbar strong,.report-toolbar span { display:block; } .report-toolbar strong { font-size:.86rem; } .report-toolbar span { color:var(--ink-3); font-size:.7rem; margin-top:4px; }
+        .report-actions { display:flex; flex-wrap:wrap; gap:8px; } .report-actions .btn { min-height:40px; padding:9px 15px; font-size:.68rem; }
+        .pdf-frame { height:min(82vh,1000px); min-height:620px; overflow:hidden; border:1px solid var(--border-s); border-radius:var(--r-lg); background:#252932; }
+        .pdf-frame iframe { display:block; width:100%; height:100%; border:0; }
+        :root[data-theme="dark"] .case-callout,:root[data-theme="dark"] .concept-card,:root[data-theme="dark"] .metric-panel,:root[data-theme="dark"] .next-grid article,:root[data-theme="dark"] .report-toolbar { background:#151920; border-color:rgba(255,255,255,.08); }
+        :root[data-theme="dark"] .tag { background:#20252d; color:#c7cbd2; }
+        :root[data-theme="dark"] .concept-card.selected { border-color:rgba(255,77,26,.55); }
+        @media(max-width:850px) { .case-hero-grid { grid-template-columns:1fr; gap:28px; } .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .concept-grid,.next-grid { grid-template-columns:1fr; } .materials-grid { grid-template-columns:1fr; } }
+        @media(max-width:620px) { .case-grid { grid-template-columns:1fr; } .case-callout,.report-toolbar { flex-direction:column; align-items:flex-start; } .material-row { flex-direction:column; gap:5px; } .material-row span { text-align:left; } .pdf-frame { min-height:500px; height:70vh; } .nav-links { display:none; } }
+    
+/* Interaction principles: fast feedback, stable focus, and accessible targets. */
+/* Consistent hit areas for the controls people use most. */
+:where(.nav-links a, .navlinks a, .nav-cta, .portfolio-link, .btn, .card-link, .modal-actions a, .contact-links a) { min-height: 44px; display: inline-flex; align-items: center; }
+:where(.view-btn, .filter, .sort) { min-height: 44px; }
+.card-link { align-items: center; }
+
+:where(button, .btn, .nav-cta, .portfolio-link, .view-btn, .filter, .modal-close, .theme-toggle, .theme) { -webkit-tap-highlight-color: transparent; }
+:where(button, .btn, .nav-cta, .portfolio-link, .view-btn, .filter, .modal-close, .theme-toggle, .theme):focus-visible,
+a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.theme-toggle, .theme { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.theme-icon { display: inline-block; transform-origin: 50% 50%; transition: filter .16s ease, opacity .16s ease, transform .2s ease; }
+.theme-toggle.icon-changing .theme-icon, .theme.icon-changing .theme-icon { filter: blur(3px); opacity: .25; transform: rotate(-22deg) scale(.82); }
+.theme-toggle.confirmed, .theme.confirmed { animation: action-confirm .38s ease-out; }
+@keyframes action-confirm { 0% { box-shadow: 0 0 0 0 rgba(255,77,26,0); } 45% { box-shadow: 0 0 0 5px rgba(255,77,26,.16); } 100% { box-shadow: 0 0 0 9px rgba(255,77,26,0); } }
+/* Keep frequent interactions short; reserve the more visible transition for opening a task. */
+@media (hover:hover) and (pointer:fine) { :where(button, a, .p-card, .project-card) { touch-action: manipulation; } }
+@media (pointer:coarse) {
+  :where(.theme-toggle, .theme, .modal-close, .view-btn, .filter, .card-link) { min-height: 44px; }
+  :where(.view-btn, .filter) { padding-top: 10px; padding-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+</style>
+</head>
+<body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="bg-glow" aria-hidden="true"><div class="glow-a"></div><div class="glow-b"></div></div>
+    <div id="cd" aria-hidden="true"></div><div id="cr" aria-hidden="true"></div>
+
+    <nav id="main-nav" aria-label="Project navigation">
+        <a class="nav-brand" href="index.html" aria-label="Back to Shubham Kumar's portfolio"><span class="brand-mark"></span>Shubham Kumar</a>
+        <div class="nav-links">
+            <a href="#design">Design</a><a href="#concepts">Concepts</a><a href="#validation">Validation</a><a href="#materials">Materials</a><a href="#report">Report</a>
+        </div>
+        <div class="nav-actions">
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><span class="theme-icon" id="theme-icon" aria-hidden="true">☾</span></button>
+            <a class="nav-cta" href="index.html">Portfolio ↗</a>
+        </div>
+    </nav>
+
+    <main>
+        <header class="resume-hero case-hero" id="top">
+            <div class="container">
+                <div class="eyebrow">Project casefile · 004 · Product design &amp; FEA</div>
+                <div class="case-hero-grid">
+                    <div>
+                        <h1>POSHA battery door <span>latching mechanism.</span></h1>
+                        <p class="hero-summary">A compact release mechanism for a two-AA battery compartment, designed around one constraint: a downward button press must release the door so the battery springs can pop it open.</p>
+                        <div class="hero-actions">
+                            <a class="btn btn-primary" href="#design">Explore the design <span aria-hidden="true">↓</span></a>
+                            <a class="btn btn-secondary" href="assets/Shubham_Battery_Door_Latching_Mechanism.pdf" target="_blank" rel="noopener noreferrer">Open final report ↗</a>
+                        </div>
+                        <div class="hero-meta"><span>Mechanical design</span><span>Fusion 360</span><span>ANSYS static structural</span><span>Design for manufacture</span></div>
+                    </div>
+                    <aside class="snapshot" aria-label="Project results">
+                        <div class="snapshot-label">Selected design · Key readouts</div>
+                        <div class="snapshot-row"><span class="snapshot-value">03</span><span class="snapshot-name">Parts in the<br>selected mechanism</span></div>
+                        <div class="snapshot-row"><span class="snapshot-value">40.95</span><span class="snapshot-name">MPa peak von Mises<br>stress at 15 N</span></div>
+                        <div class="snapshot-row"><span class="snapshot-value">~1.5</span><span class="snapshot-name">Reported static<br>factor of safety</span></div>
+                        <div class="snapshot-row"><span class="snapshot-value">$0.60</span><span class="snapshot-name">Estimated high-volume<br>assembly cost / unit</span></div>
+                    </aside>
+                </div>
+            </div>
+        </header>
+
+        <section id="design">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">01 / Design challenge</div><h2 class="section-title">Three parts. <span>One clear force path.</span></h2></div><p class="section-note">The brief required a door, an integrated button and a latch, with a downward-only user input and automatic pop-open output.</p></div>
+                <div class="case-grid">
+                    <article class="panel"><div class="panel-kicker">The selected architecture</div><h3>Wedge-driven sled latch</h3><p>The final mechanism uses a button plunger, a guided wedge sled and a rotating latch. The plunger captures the downward input; the 45° wedge translates it into horizontal movement; the latch rotates clear of the door catch. Once released, the AA battery contact springs provide the ejection force.</p><div class="tag-row"><span class="tag">3 components</span><span class="tag">2 degrees of freedom</span><span class="tag">45° wedge</span></div></article>
+                    <article class="panel"><div class="panel-kicker">Operating sequence</div><div class="steps"><div><b>01 · Press</b><span>Button cam receives downward normal force.</span></div><div><b>02 · Drive</b><span>Guided sled translates the input through the wedge.</span></div><div><b>03 · Unlatch</b><span>Rotating hook disengages the door catch.</span></div><div><b>04 · Reset</b><span>Battery contact springs lift the door after clearance.</span></div></div></article>
+                </div>
+                <div class="case-callout"><span class="callout-kicker">Design intent</span><p>Keep the mechanism compact inside a <strong>15 × 10 mm</strong> footprint while reducing moving parts, tolerance stack-up and assembly complexity.</p></div>
+            </div>
+        </section>
+
+        <section id="concepts" class="alt-section">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">02 / Concept selection</div><h2 class="section-title">Why the wedge <span>won.</span></h2></div><p class="section-note">Three architectures were considered against degrees of freedom, assembly, tolerance sensitivity, fatigue risk and user feel.</p></div>
+                <div class="concept-grid">
+                    <article class="concept-card"><span class="concept-status">Rejected</span><h3>Multi-pivot lever</h3><div class="concept-number">5 parts · 5 DoF</div><p>Multiple pin joints increased tolerance stack-up and made assembly more complex.</p></article>
+                    <article class="concept-card"><span class="concept-status">Rejected</span><h3>Compliant flexure</h3><div class="concept-number">1 part · 1 DoF</div><p>Eliminated assembly, but repeated bending introduced material fatigue and long-term creep concerns.</p></article>
+                    <article class="concept-card selected"><span class="concept-status">Selected</span><h3>Wedge-driven sled</h3><div class="concept-number">3 parts · 2 DoF</div><p>Guided linear motion provided a simpler drop-in assembly with lower tolerance risk and no flexure-based fatigue mode.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section id="validation">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">03 / Engineering validation</div><h2 class="section-title">Check the load path. <span>Refine the stress riser.</span></h2></div><p class="section-note">The reported static structural result identifies the latch-hook inner fillet as the critical region. Physical feel and life-cycle performance still require prototype testing.</p></div>
+                <div class="metric-grid">
+                    <article class="metric-panel"><span>Peak von Mises stress</span><strong>40.95 <small>MPa</small></strong><p>Reported under a 15 N horizontal load.</p></article>
+                    <article class="metric-panel"><span>Material yield strength</span><strong>~65 <small>MPa</small></strong><p>POM / Delrin sliding components.</p></article>
+                    <article class="metric-panel"><span>Static factor of safety</span><strong>~1.5</strong><p>Based on the reported stress and yield values.</p></article>
+                    <article class="metric-panel"><span>Recommended change</span><strong>+0.5 <small>mm</small></strong><p>Increase the inner latch-hook fillet radius.</p></article>
+                </div>
+                <div class="case-grid case-grid-lower">
+                    <article class="panel"><div class="panel-kicker">Kinematics</div><h3>45° wedge: theoretical 1:1 transfer</h3><p>For an ideal wedge, the report uses <strong>F<sub>horizontal</sub> = F<sub>downward</sub> × tan(45°)</strong>. This gives a theoretical 1:1 force transfer before surface friction is considered.</p></article>
+                    <article class="panel"><div class="panel-kicker">Critical design note</div><h3>Static FEA is not cycle-life proof</h3><p>The stress result supports a design refinement, but it does not establish fatigue life, tactile feel or real spring-door interaction. Those require a physical prototype and repeated-cycle testing.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section id="materials" class="alt-section">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">04 / Materials &amp; manufacture</div><h2 class="section-title">Designed around <span>real production constraints.</span></h2></div><p class="section-note">The bill of materials separates impact-resistant enclosure parts, low-friction sliding parts and standard return springs.</p></div>
+                <div class="materials-grid">
+                    <div class="material-row"><b>Housing &amp; door</b><span>PC/ABS blend · selected for impact resistance</span></div>
+                    <div class="material-row"><b>Wedge sled &amp; latch</b><span>POM / Delrin · low-friction unlubricated sliding</span></div>
+                    <div class="material-row"><b>Return springs</b><span>Stainless-steel micro compression coil springs</span></div>
+                    <div class="material-row"><b>Guideway tolerance</b><span>±0.1 mm · 0.15 mm clearance fit</span></div>
+                    <div class="material-row"><b>Spring specification</b><span>0.5 N/mm rate · 0.5 N preload · 4.0 mm max travel</span></div>
+                    <div class="material-row"><b>Estimated assembly cost</b><span>Approximately US$0.60 per unit at high volume</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="next-steps">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">05 / Next steps</div><h2 class="section-title">Validate the design <span>in the real world.</span></h2></div><p class="section-note">The report's next phase is prototype-led refinement, not a claim that the design is already production validated.</p></div>
+                <div class="next-grid"><article><span>01</span><h3>Prototype</h3><p>SLA-print the three-piece mechanism to check button travel, tactile click, latch release and spring-assisted door ejection.</p></article><article><span>02</span><h3>Test friction</h3><p>Compare the 45° wedge against physical friction and wear behaviour, then refine the wedge angle if required.</p></article><article><span>03</span><h3>Refine the hook</h3><p>Carry forward the 0.5 mm inner-fillet increase and verify the stress distribution on the updated geometry.</p></article></div>
+            </div>
+        </section>
+
+        <section id="report">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">06 / Original project report</div><h2 class="section-title">The complete <span>14-page report.</span></h2></div><p class="section-note">Open the original presentation-style PDF or read it below. The embedded file is also included in the site bundle.</p></div>
+                <div class="report-toolbar"><div><strong>Battery Door Mechanism Design – POSHA Spindle</strong><span>Shubham Kumar · Mechanical Engineering Internship Assignment</span></div><div class="report-actions"><a class="btn btn-secondary" href="assets/Shubham_Battery_Door_Latching_Mechanism.pdf" target="_blank" rel="noopener noreferrer">Open PDF ↗</a><a class="btn btn-primary" href="assets/Shubham_Battery_Door_Latching_Mechanism.pdf" download>Download PDF ↓</a></div></div>
+                <div class="pdf-frame"><iframe src="assets/Shubham_Battery_Door_Latching_Mechanism.pdf#view=FitH" title="POSHA Battery Door Latching Mechanism final report" loading="lazy"></iframe></div>
+            </div>
+        </section>
+
+        <section class="contact-band"><div class="container"><div class="contact-inner"><div><div class="contact-kicker">Project 004 · Mechanical design</div><h2>From a small mechanism to a <span>better user experience.</span></h2><p>Shubham Kumar · Delhi Technological University</p></div><div class="contact-links"><a href="resume.html#projects">All projects ↗</a><a href="index.html">Portfolio ↗</a><a href="mailto:shubham1sure@gmail.com">Contact ↗</a></div></div></div></section>
+    </main>
+
+    <footer>
+        <div class="footer-inner"><span>© 2026 · Shubham Kumar</span><span>Mechanical Engineering · DTU</span><a href="#top">Back to top ↑</a></div>
+    </footer>
+
+    <script>
+        const root = document.documentElement;
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        function applyTheme(theme, confirmed = false) {
+            const dark = theme === 'dark';
+            root.setAttribute('data-theme', dark ? 'dark' : 'light');
+            themeIcon.textContent = dark ? '☀' : '☾';
+            const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+            themeToggle.setAttribute('aria-label', label);
+            themeToggle.setAttribute('title', label);
+            themeToggle.setAttribute('aria-pressed', String(dark));
+            try { localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light'); } catch (e) { /* Page theme still changes. */ }
+            if (confirmed) {
+                themeToggle.classList.remove('icon-changing', 'confirmed');
+                void themeToggle.offsetWidth;
+                themeToggle.classList.add('icon-changing');
+                requestAnimationFrame(() => themeToggle.classList.remove('icon-changing'));
+                themeToggle.classList.add('confirmed');
+                window.setTimeout(() => themeToggle.classList.remove('confirmed'), 420);
+            }
+        }
+        applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+        themeToggle.addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
+
+        const nav = document.getElementById('main-nav');
+        const onScroll = () => nav.classList.toggle('sc', window.scrollY > 60);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        const cursorDot = document.getElementById('cd');
+        const cursorRing = document.getElementById('cr');
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            window.addEventListener('mousemove', (event) => {
+                cursorDot.style.left = event.clientX + 'px';
+                cursorDot.style.top = event.clientY + 'px';
+                cursorRing.style.left = event.clientX + 'px';
+                cursorRing.style.top = event.clientY + 'px';
+            }, { passive: true });
+            document.addEventListener('pointerover', (event) => {
+                if (event.target.closest('a, button')) document.body.classList.add('h');
+            });
+            document.addEventListener('pointerout', (event) => {
+                if (event.target.closest('a, button')) document.body.classList.remove('h');
+            });
+        }
+    </script>
+</body>
+</html>

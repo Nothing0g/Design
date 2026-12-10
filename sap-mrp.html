@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101318">
+    <meta name="description" content="SAP-style PP / MRP planning simulation by Shubham Kumar: multi-level BOM explosion, inventory netting, lot sizing, lead-time offsets and simulated planned-order output.">
+    <title>SAP PP / MRP Planning Simulator — Shubham Kumar</title>
+    <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png?v=1">
+    <link rel="shortcut icon" href="./favicon.ico?v=1">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1">
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('portfolio-theme');
+            if (savedTheme === 'dark' || savedTheme === 'light') {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+        } catch (e) { /* Keep the default theme when storage is unavailable. */ }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --white: #FFFFFF;
+            --off: #FBFBFA;
+            --ink: #0A0A0A;
+            --ink-2: #404040;
+            --ink-3: #737373;
+            --orange: #FF4D1A;
+            --blue: #0066FF;
+            --teal: #00C4A7;
+            --violet: #8B5CF6;
+            --border: rgba(0,0,0,.06);
+            --border-s: rgba(0,0,0,.12);
+            --glass: rgba(255,255,255,.68);
+            --f-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --f-mono: 'JetBrains Mono', monospace;
+            --r-lg: 28px;
+            --r-md: 18px;
+            --sh-lg: 0 20px 50px rgba(0,0,0,.055);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; -webkit-font-smoothing:antialiased; }
+        html { scroll-behavior:smooth; scroll-padding-top:110px; font-size:16px; }
+        body { background:var(--off); color:var(--ink); font-family:var(--f-sans); line-height:1.55; overflow-x:hidden; }
+        a { color:inherit; }
+        .grain { position:fixed; inset:0; z-index:9998; pointer-events:none; opacity:.018; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+        .bg-glow { position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
+        .glow-a { position:absolute; top:-18%; right:-12%; width:60vw; height:60vw; background:radial-gradient(circle,rgba(255,77,26,.055),transparent 70%); }
+        .glow-b { position:absolute; bottom:-20%; left:-15%; width:54vw; height:54vw; background:radial-gradient(circle,rgba(0,102,255,.04),transparent 70%); }
+
+        /* Custom cursor — same interaction as the main portfolio. */
+        #cd,#cr { display:none; position:fixed; top:0; left:0; pointer-events:none; border-radius:50%; z-index:10000; transform:translate(-50%,-50%); }
+        #cd { width:6px; height:6px; background:var(--orange); }
+        #cr { width:34px; height:34px; border:1px solid color-mix(in srgb,var(--ink) 30%,transparent); z-index:9999; transition:left .14s ease-out,top .14s ease-out,width .25s ease,height .25s ease,border-color .25s ease,background .25s ease; }
+        body.h #cr { width:52px; height:52px; border-color:var(--orange); background:rgba(255,77,26,.05); }
+        @media (hover:hover) and (pointer:fine) {
+            body { cursor:none; }
+            #cd,#cr { display:block; }
+            a,button { cursor:none; }
+        }
+
+        /* Navigation */
+        nav { position:fixed; top:22px; left:50%; transform:translateX(-50%); z-index:1000; width:calc(100% - 48px); max-width:1160px; height:60px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:0 22px; background:var(--glass); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.45); border-radius:100px; box-shadow:0 10px 30px rgba(0,0,0,.035); transition:all .35s cubic-bezier(.23,1,.32,1); }
+        nav.sc { top:14px; height:52px; background:rgba(255,255,255,.88); box-shadow:0 15px 40px rgba(0,0,0,.065); }
+        .nav-brand { display:flex; align-items:center; gap:10px; text-decoration:none; font-size:.92rem; font-weight:750; letter-spacing:-.03em; white-space:nowrap; }
+        .brand-mark { width:9px; height:9px; border-radius:3px; background:var(--orange); transform:rotate(45deg); }
+        .nav-links { display:flex; align-items:center; gap:3px; padding:4px; border-radius:100px; background:rgba(0,0,0,.035); }
+        .nav-links a { padding:8px 12px; color:var(--ink-3); border-radius:100px; text-decoration:none; font-size:.7rem; font-weight:550; transition:.25s; white-space:nowrap; }
+        .nav-links a:hover,.nav-links a.active { color:var(--ink); background:var(--white); box-shadow:0 2px 10px rgba(0,0,0,.05); }
+        .nav-actions { display:flex; align-items:center; gap:9px; }
+        .theme-toggle { width:44px; height:44px; flex:0 0 44px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border-s); border-radius:50%; background:var(--white); color:var(--ink); font-size:1rem; line-height:1; transition:.25s; }
+        .theme-toggle:hover { color:var(--orange); border-color:var(--orange); }
+        .nav-cta { display:inline-flex; align-items:center; gap:8px; padding:10px 17px; border-radius:100px; background:var(--ink); color:var(--white); text-decoration:none; font-size:.72rem; font-weight:650; transition:.25s; white-space:nowrap; }
+        .nav-cta:hover { background:var(--orange); transform:translateY(-2px); }
+
+        .container { width:min(1120px,calc(100% - 48px)); margin:0 auto; }
+        .resume-hero { padding:162px 0 62px; }
+        .hero-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(260px,.72fr); gap:55px; align-items:center; }
+        .eyebrow,.section-kicker { display:flex; align-items:center; gap:11px; color:var(--ink-3); font:500 .62rem/1.4 var(--f-mono); text-transform:uppercase; letter-spacing:.19em; }
+        .eyebrow::before,.section-kicker::before { content:''; width:30px; height:1px; background:var(--ink-3); }
+        h1 { margin-top:22px; max-width:760px; font-size:clamp(2.9rem,6vw,5rem); line-height:.99; letter-spacing:-.067em; font-weight:850; }
+        h1 span { color:var(--orange); }
+        .hero-summary { max-width:690px; margin-top:24px; color:var(--ink-3); font-size:1.02rem; line-height:1.8; font-weight:350; }
+        .hero-summary strong { color:var(--ink); font-weight:650; }
+        .hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:11px; margin-top:28px; }
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:46px; padding:12px 22px; border-radius:100px; text-decoration:none; font-size:.78rem; font-weight:650; transition:.3s cubic-bezier(.23,1,.32,1); }
+        .btn-primary { color:var(--white); background:var(--ink); }
+        .btn-primary:hover { background:var(--orange); transform:translateY(-3px); box-shadow:0 12px 28px rgba(255,77,26,.18); }
+        .btn-secondary { color:var(--ink); background:var(--white); border:1px solid var(--border-s); }
+        .btn-secondary:hover { border-color:var(--ink); transform:translateY(-3px); box-shadow:var(--sh-lg); }
+        .snapshot { padding:28px; border-radius:var(--r-lg); background:var(--white); border:1px solid var(--border); box-shadow:var(--sh-lg); position:relative; overflow:hidden; }
+        .snapshot::before { content:''; position:absolute; top:0; left:0; width:100%; height:3px; background:linear-gradient(90deg,var(--orange),var(--blue),var(--teal)); }
+        .snapshot-label { color:var(--ink-3); font:500 .6rem var(--f-mono); text-transform:uppercase; letter-spacing:.17em; margin-bottom:20px; }
+        .snapshot-row { display:flex; align-items:baseline; justify-content:space-between; gap:15px; padding:13px 0; border-bottom:1px solid var(--border); }
+        .snapshot-row:last-child { border-bottom:0; padding-bottom:0; }
+        .snapshot-value { font-size:1.65rem; line-height:1; letter-spacing:-.055em; font-weight:800; }
+        .snapshot-name { color:var(--ink-3); font-size:.75rem; text-align:right; }
+        .hero-meta { display:flex; flex-wrap:wrap; gap:18px 24px; margin-top:33px; padding-top:21px; border-top:1px solid var(--border); color:var(--ink-3); font:400 .64rem var(--f-mono); letter-spacing:.04em; }
+        .hero-meta a { text-decoration:none; border-bottom:1px solid var(--border-s); }
+        .hero-meta a:hover { color:var(--orange); border-color:var(--orange); }
+
+        section { padding:82px 0; }
+        .section-head { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:34px; }
+        .section-title { margin-top:13px; font-size:clamp(2rem,4.3vw,3.55rem); line-height:1.05; letter-spacing:-.055em; font-weight:820; }
+        .section-title span { color:var(--orange); }
+        .section-note { max-width:330px; color:var(--ink-3); font-size:.82rem; line-height:1.7; }
+        .overview-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:18px; }
+        .panel { padding:30px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); }
+        .panel-kicker { color:var(--ink-3); font:500 .59rem var(--f-mono); letter-spacing:.16em; text-transform:uppercase; margin-bottom:14px; }
+        .panel h3 { font-size:1.25rem; letter-spacing:-.035em; margin-bottom:12px; }
+        .panel p { color:var(--ink-3); font-size:.86rem; line-height:1.8; }
+        .education-line { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:10px; margin-top:24px; padding-top:20px; border-top:1px solid var(--border); }
+        .education-line strong { font-size:.9rem; }
+        .education-line span { color:var(--ink-3); font:500 .62rem var(--f-mono); }
+        .focus-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:19px; }
+        .focus-item { min-height:90px; padding:15px; border-radius:14px; background:var(--off); border:1px solid var(--border); }
+        .focus-item b { display:block; font-size:.78rem; margin-bottom:5px; }
+        .focus-item span { color:var(--ink-3); font-size:.68rem; line-height:1.55; }
+
+        #experience { background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+        .timeline { position:relative; display:flex; flex-direction:column; gap:15px; }
+        .timeline::before { content:''; position:absolute; top:27px; bottom:27px; left:180px; width:1px; background:var(--border-s); }
+        .experience-card { display:grid; grid-template-columns:180px minmax(0,1fr); gap:28px; padding:28px 30px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--off); position:relative; }
+        .experience-card::before { content:''; position:absolute; top:35px; left:174px; width:13px; height:13px; border-radius:50%; background:var(--orange); border:3px solid var(--white); box-shadow:0 0 0 1px var(--border-s); z-index:1; }
+        .exp-date { color:var(--ink-3); font:500 .64rem/1.6 var(--f-mono); letter-spacing:.04em; }
+        .exp-index { display:block; margin-top:10px; color:var(--orange); font:500 .58rem var(--f-mono); letter-spacing:.16em; }
+        .exp-company { color:var(--ink-3); font-size:.75rem; margin-bottom:8px; }
+        .exp-title { font-size:1.25rem; letter-spacing:-.035em; line-height:1.2; margin-bottom:7px; }
+        .exp-bullets { padding-left:17px; color:var(--ink-2); font-size:.82rem; line-height:1.75; }
+        .exp-bullets li { margin-top:5px; padding-left:2px; }
+        .tag-row { display:flex; flex-wrap:wrap; gap:7px; margin-top:15px; }
+        .tag { display:inline-flex; padding:5px 9px; border-radius:6px; background:var(--white); border:1px solid var(--border); color:var(--ink-3); font:400 .58rem var(--f-mono); }
+
+        #projects { background:var(--off); }
+        .project-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+        .project-card { min-height:100%; padding:27px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); display:flex; flex-direction:column; transition:.35s cubic-bezier(.23,1,.32,1); }
+        .project-card:hover { transform:translateY(-5px); box-shadow:var(--sh-lg); border-color:var(--border-s); }
+        .project-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+        .project-no { color:var(--orange); font:500 .61rem var(--f-mono); letter-spacing:.15em; }
+        .project-domain { color:var(--ink-3); font:400 .57rem var(--f-mono); letter-spacing:.08em; text-transform:uppercase; text-align:right; }
+        .project-card h3 { max-width:480px; font-size:1.35rem; line-height:1.18; letter-spacing:-.04em; margin-bottom:10px; }
+        .project-card p { color:var(--ink-3); font-size:.82rem; line-height:1.72; }
+        .project-details { margin:14px 0 0; padding-left:17px; color:var(--ink-2); font-size:.78rem; line-height:1.72; }
+        .project-details li { margin-top:5px; padding-left:2px; }
+        .project-metrics { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; padding-top:18px; }
+        .project-case-link { display:inline-flex; align-items:center; gap:8px; align-self:flex-start; margin-top:18px; color:var(--orange); text-decoration:none; font-size:.76rem; font-weight:700; }
+        .project-case-link span { transition:transform .2s ease; }
+        .project-case-link:hover span { transform:translate(3px,-3px); }
+        .metric { padding:7px 10px; border-radius:8px; background:var(--off); color:var(--ink-2); font:500 .61rem var(--f-mono); }
+
+        #capabilities { background:var(--white); border-top:1px solid var(--border); }
+        .skill-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .skill-card { padding:25px 26px; border-radius:var(--r-lg); background:var(--off); border:1px solid var(--border); }
+        .skill-head { display:flex; align-items:center; gap:12px; margin-bottom:15px; }
+        .skill-marker { width:9px; height:9px; border-radius:3px; background:var(--orange); transform:rotate(45deg); }
+        .skill-card:nth-child(2) .skill-marker { background:var(--blue); }
+        .skill-card:nth-child(3) .skill-marker { background:var(--teal); }
+        .skill-card:nth-child(4) .skill-marker { background:var(--violet); }
+        .skill-card h3 { font-size:.92rem; letter-spacing:-.02em; }
+        .skill-card p { color:var(--ink-3); font-size:.78rem; line-height:1.85; }
+
+        #credentials { background:var(--off); }
+        .credentials-grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:16px; }
+        .credential-panel { min-width:0; padding:28px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-lg); }
+        .credential-panel h3 { font-size:1.1rem; letter-spacing:-.03em; margin-bottom:17px; }
+        .credential-list { min-width:0; list-style:none; display:flex; flex-direction:column; gap:13px; }
+        .credential-list li { min-width:0; display:grid; grid-template-columns:6px minmax(0,1fr); align-items:start; gap:11px; color:var(--ink-2); font-size:.78rem; line-height:1.7; }
+        .credential-list li::before { content:''; grid-column:1; grid-row:1; width:6px; height:6px; margin-top:8px; border-radius:50%; background:var(--orange); }
+        .credential-list li > span { grid-column:2; min-width:0; overflow-wrap:normal; word-break:normal; }
+        .credential-list strong { color:var(--ink); }
+        .download-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:20px; }
+        .download-card { display:flex; flex-direction:column; padding:22px; border-radius:var(--r-md); background:var(--white); border:1px solid var(--border); text-decoration:none; transition:.3s; }
+        .download-card:hover { transform:translateY(-4px); border-color:var(--orange); box-shadow:var(--sh-lg); }
+        .download-type { color:var(--orange); font:500 .57rem var(--f-mono); letter-spacing:.13em; text-transform:uppercase; }
+        .download-card strong { margin-top:10px; font-size:.94rem; letter-spacing:-.025em; }
+        .download-card span:last-child { margin-top:7px; color:var(--ink-3); font-size:.7rem; line-height:1.6; }
+        .download-arrow { margin-top:17px; color:var(--ink); font-size:.8rem; font-weight:700; }
+
+        .contact-band { padding:55px 0 80px; }
+        .contact-inner { display:flex; justify-content:space-between; align-items:center; gap:30px; padding:36px 40px; border-radius:var(--r-lg); background:var(--ink); color:var(--white); overflow:hidden; position:relative; }
+        .contact-inner::after { content:''; position:absolute; width:320px; height:320px; border-radius:50%; right:-80px; top:-170px; background:radial-gradient(circle,rgba(255,77,26,.42),transparent 68%); pointer-events:none; }
+        .contact-kicker { color:rgba(255,255,255,.58); font:500 .58rem var(--f-mono); letter-spacing:.17em; text-transform:uppercase; }
+        .contact-inner h2 { margin-top:9px; font-size:clamp(1.7rem,3.5vw,2.8rem); line-height:1.08; letter-spacing:-.05em; }
+        .contact-inner h2 span { color:var(--orange); }
+        .contact-inner p { margin-top:10px; color:rgba(255,255,255,.64); font-size:.8rem; }
+        .contact-links { position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:9px; }
+        .contact-links a { padding:11px 15px; border-radius:100px; border:1px solid rgba(255,255,255,.22); color:var(--white); font-size:.7rem; font-weight:600; text-decoration:none; transition:.25s; white-space:nowrap; }
+        .contact-links a:hover { color:var(--ink); background:var(--white); }
+        footer { padding:27px 24px 35px; border-top:1px solid var(--border); }
+        .footer-inner { width:min(1120px,100%); margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:15px; color:var(--ink-3); font:400 .59rem var(--f-mono); letter-spacing:.08em; text-transform:uppercase; }
+        .footer-inner a { color:var(--ink-3); text-decoration:none; }
+        .footer-inner a:hover { color:var(--orange); }
+
+        /* Shared theme tokens follow the main portfolio's saved preference. */
+        :root[data-theme="dark"] {
+            color-scheme:dark;
+            --white:#191c22;
+            --off:#101318;
+            --ink:#f2f4f7;
+            --ink-2:#c6cbd3;
+            --ink-3:#929aa6;
+            --border:rgba(255,255,255,.08);
+            --border-s:rgba(255,255,255,.16);
+            --glass:rgba(25,28,34,.82);
+            --sh-lg:0 20px 50px rgba(0,0,0,.28);
+        }
+        :root[data-theme="dark"] nav { border-color:rgba(255,255,255,.1); box-shadow:0 10px 30px rgba(0,0,0,.22); }
+        :root[data-theme="dark"] nav.sc { background:rgba(25,28,34,.93); box-shadow:0 15px 40px rgba(0,0,0,.32); }
+        :root[data-theme="dark"] .nav-links { background:rgba(255,255,255,.06); }
+        :root[data-theme="dark"] .theme-toggle { background:#222731; border-color:rgba(255,255,255,.16); }
+        :root[data-theme="dark"] .experience-card { background:#151920; }
+        :root[data-theme="dark"] .tag { background:#20252d; }
+        :root[data-theme="dark"] .metric { background:#20252d; }
+        :root[data-theme="dark"] .contact-inner { background:#080a0e; }
+
+        @media (max-width:950px) {
+            .hero-grid { grid-template-columns:minmax(0,1.3fr) minmax(230px,.7fr); gap:30px; }
+            .timeline::before { left:146px; }
+            .experience-card { grid-template-columns:146px minmax(0,1fr); gap:25px; }
+            .experience-card::before { left:140px; }
+        }
+        @media (max-width:760px) {
+            nav { width:calc(100% - 28px); padding:0 14px; gap:8px; }
+            .nav-links { display:none; }
+            .nav-brand { font-size:.84rem; }
+            .nav-cta { padding:9px 13px; font-size:.67rem; }
+            .theme-toggle { width:34px; height:34px; flex-basis:34px; }
+            .container { width:min(100% - 36px,600px); }
+            .resume-hero { padding:130px 0 48px; }
+            .hero-grid { grid-template-columns:1fr; gap:27px; }
+            .snapshot { max-width:100%; }
+            .snapshot-row { padding:10px 0; }
+            .hero-meta { gap:12px 18px; }
+            section { padding:62px 0; }
+            .section-head { flex-direction:column; align-items:flex-start; margin-bottom:25px; }
+            .section-note { max-width:560px; }
+            .overview-grid,.credentials-grid { grid-template-columns:1fr; }
+            .timeline::before { left:6px; top:10px; bottom:10px; }
+            .experience-card { grid-template-columns:1fr; gap:10px; padding:24px 22px 24px 27px; }
+            .experience-card::before { left:0; top:27px; width:11px; height:11px; transform:translateX(-50%); }
+            .exp-meta { display:flex; align-items:center; gap:12px; }
+            .exp-index { margin-top:0; }
+            .project-grid,.skill-grid { grid-template-columns:1fr; }
+            .download-grid { grid-template-columns:1fr 1fr; }
+            .contact-inner { flex-direction:column; align-items:flex-start; padding:30px 25px; }
+            .contact-links { margin-top:5px; }
+        }
+        @media (max-width:440px) {
+            h1 { font-size:clamp(2.65rem,12vw,3.5rem); }
+            .container { width:calc(100% - 30px); }
+            .snapshot,.panel,.project-card,.credential-panel { padding:22px; }
+            .focus-list { grid-template-columns:1fr 1fr; }
+            .download-grid { grid-template-columns:1fr; }
+            .hero-actions { flex-direction:column; align-items:stretch; }
+            .hero-actions .btn { width:100%; }
+            .footer-inner { flex-direction:column; text-align:center; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
+        }
+
+        .case-hero { padding-bottom:48px; }
+        .case-hero-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(260px,.75fr); gap:38px; align-items:center; margin-top:22px; }
+        .case-hero h1 { margin-top:0; }
+        .case-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+        .case-grid .panel { min-width:0; }
+        .tag-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+        .tag { padding:7px 10px; border-radius:100px; background:#f0f1f2; color:var(--ink-2); font:500 .62rem var(--f-mono); }
+        .steps { display:grid; gap:16px; }
+        .steps div { display:grid; gap:3px; padding-left:16px; border-left:2px solid var(--orange); }
+        .steps b { font-size:.83rem; } .steps span { color:var(--ink-3); font-size:.78rem; }
+        .case-callout { margin-top:18px; padding:24px 28px; border:1px solid var(--border-s); border-radius:var(--r-md); background:var(--white); display:flex; align-items:center; gap:24px; }
+        .callout-kicker { flex:0 0 auto; color:var(--orange); font:500 .62rem var(--f-mono); text-transform:uppercase; letter-spacing:.14em; }
+        .case-callout p { color:var(--ink-2); font-size:.9rem; }
+        .alt-section { background:var(--off); }
+        .concept-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+        .concept-card { padding:25px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--white); }
+        .concept-card.selected { border-color:rgba(255,77,26,.5); box-shadow:0 12px 35px rgba(255,77,26,.07); }
+        .concept-status { display:inline-block; color:var(--ink-3); font:500 .6rem var(--f-mono); text-transform:uppercase; letter-spacing:.14em; margin-bottom:16px; }
+        .concept-card.selected .concept-status { color:var(--orange); }
+        .concept-card h3 { font-size:1.15rem; letter-spacing:-.03em; }
+        .concept-number { margin:10px 0; color:var(--orange); font:500 .68rem var(--f-mono); }
+        .concept-card p { color:var(--ink-3); font-size:.8rem; line-height:1.75; }
+        .metric-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+        .metric-panel { min-width:0; padding:22px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-md); }
+        .metric-panel span { display:block; color:var(--ink-3); font:500 .58rem var(--f-mono); text-transform:uppercase; letter-spacing:.08em; }
+        .metric-panel strong { display:block; margin:14px 0 8px; font-size:clamp(1.65rem,3vw,2.35rem); letter-spacing:-.06em; }
+        .metric-panel small { font-size:.75rem; color:var(--ink-3); }
+        .metric-panel p { color:var(--ink-3); font-size:.72rem; line-height:1.6; }
+        .case-grid-lower { margin-top:18px; }
+        .materials-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 30px; border-top:1px solid var(--border-s); }
+        .material-row { display:flex; justify-content:space-between; gap:20px; padding:18px 0; border-bottom:1px solid var(--border-s); }
+        .material-row b { flex:0 0 38%; font-size:.78rem; }
+        .material-row span { color:var(--ink-3); text-align:right; font-size:.78rem; }
+        .next-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+        .next-grid article { padding:24px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--white); }
+        .next-grid article > span { color:var(--orange); font:500 .7rem var(--f-mono); }
+        .next-grid h3 { margin:13px 0 8px; font-size:1.05rem; }
+        .next-grid p { color:var(--ink-3); font-size:.78rem; line-height:1.75; }
+        .report-toolbar { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:20px 22px; margin-bottom:14px; background:var(--white); border:1px solid var(--border); border-radius:var(--r-md); }
+        .report-toolbar strong,.report-toolbar span { display:block; } .report-toolbar strong { font-size:.86rem; } .report-toolbar span { color:var(--ink-3); font-size:.7rem; margin-top:4px; }
+        .report-actions { display:flex; flex-wrap:wrap; gap:8px; } .report-actions .btn { min-height:40px; padding:9px 15px; font-size:.68rem; }
+        .pdf-frame { height:min(82vh,1000px); min-height:620px; overflow:hidden; border:1px solid var(--border-s); border-radius:var(--r-lg); background:#252932; }
+        .pdf-frame iframe { display:block; width:100%; height:100%; border:0; }
+        :root[data-theme="dark"] .case-callout,:root[data-theme="dark"] .concept-card,:root[data-theme="dark"] .metric-panel,:root[data-theme="dark"] .next-grid article,:root[data-theme="dark"] .report-toolbar { background:#151920; border-color:rgba(255,255,255,.08); }
+        :root[data-theme="dark"] .tag { background:#20252d; color:#c7cbd2; }
+        :root[data-theme="dark"] .concept-card.selected { border-color:rgba(255,77,26,.55); }
+        @media(max-width:850px) { .case-hero-grid { grid-template-columns:1fr; gap:28px; } .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .concept-grid,.next-grid { grid-template-columns:1fr; } .materials-grid { grid-template-columns:1fr; } }
+        @media(max-width:620px) { .case-grid { grid-template-columns:1fr; } .case-callout,.report-toolbar { flex-direction:column; align-items:flex-start; } .material-row { flex-direction:column; gap:5px; } .material-row span { text-align:left; } .pdf-frame { min-height:500px; height:70vh; } .nav-links { display:none; } }
+
+        /* SAP-style planning simulation case-study components */
+        .flow-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+        .flow-step { min-width:0; min-height:168px; position:relative; padding:20px 17px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--white); }
+        .flow-step .step-no { display:block; color:var(--orange); font:500 .6rem var(--f-mono); letter-spacing:.14em; margin-bottom:19px; }
+        .flow-step h3 { font-size:.9rem; letter-spacing:-.025em; margin-bottom:8px; }
+        .flow-step p { color:var(--ink-3); font-size:.73rem; line-height:1.65; }
+        .flow-step:not(:last-child)::after { content:'→'; position:absolute; z-index:2; right:-12px; top:50%; transform:translate(50%,-50%); width:22px; height:22px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--orange); color:#fff; font-size:.75rem; }
+        .scope-callout { margin-top:18px; padding:20px 23px; border:1px solid rgba(255,77,26,.24); border-left:3px solid var(--orange); border-radius:var(--r-md); background:var(--white); }
+        .scope-callout strong { color:var(--orange); font:600 .6rem var(--f-mono); text-transform:uppercase; letter-spacing:.13em; }
+        .scope-callout p { margin-top:7px; color:var(--ink-2); font-size:.83rem; line-height:1.75; }
+        .logic-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+        .logic-card { padding:24px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--white); }
+        .logic-card .logic-no { color:var(--orange); font:500 .6rem var(--f-mono); letter-spacing:.14em; }
+        .logic-card h3 { margin:17px 0 9px; font-size:1rem; letter-spacing:-.025em; }
+        .logic-card p { color:var(--ink-3); font-size:.78rem; line-height:1.75; }
+        .schema-wrap,.result-wrap { width:100%; overflow-x:auto; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--white); }
+        .schema-table,.result-table { width:100%; border-collapse:collapse; min-width:680px; text-align:left; }
+        .schema-table th,.result-table th { padding:15px 18px; color:var(--ink-3); background:var(--off); font:500 .59rem var(--f-mono); letter-spacing:.1em; text-transform:uppercase; }
+        .schema-table td,.result-table td { padding:15px 18px; border-top:1px solid var(--border); color:var(--ink-2); font-size:.77rem; line-height:1.6; vertical-align:top; }
+        .schema-table td:first-child,.result-table td:first-child { color:var(--ink); font-weight:700; white-space:nowrap; }
+        .schema-table code,.result-table code { font-family:var(--f-mono); font-size:.68rem; color:var(--orange); }
+        .result-table .order-type { display:inline-flex; padding:4px 8px; border-radius:6px; color:var(--teal); background:rgba(0,196,167,.09); font:500 .58rem var(--f-mono); }
+        .result-table .purchase { color:var(--blue); background:rgba(0,102,255,.08); }
+        .sample-input { margin-top:18px; padding:20px 22px; border-radius:var(--r-md); border:1px solid var(--border); background:var(--white); }
+        .sample-input h3 { font-size:.88rem; margin-bottom:12px; }
+        .sample-input pre { overflow-x:auto; padding:15px; border-radius:10px; background:#111820; color:#d8e2ed; font:400 .69rem/1.7 var(--f-mono); }
+        .test-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+        .test-item { display:flex; align-items:flex-start; gap:12px; padding:17px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--white); }
+        .test-mark { flex:0 0 22px; height:22px; display:flex; align-items:center; justify-content:center; color:var(--teal); background:rgba(0,196,167,.10); border-radius:50%; font-size:.72rem; font-weight:800; }
+        .test-item span:last-child { color:var(--ink-2); font-size:.77rem; line-height:1.6; }
+        .boundary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .boundary-card { padding:22px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--white); }
+        .boundary-card h3 { font-size:.88rem; margin-bottom:8px; }
+        .boundary-card p { color:var(--ink-3); font-size:.76rem; line-height:1.7; }
+        .source-links { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+        .source-links a { display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border:1px solid var(--border-s); border-radius:100px; color:var(--ink-2); text-decoration:none; font-size:.7rem; font-weight:650; transition:.25s; }
+        .source-links a:hover { color:var(--orange); border-color:var(--orange); transform:translateY(-2px); }
+        .code-map { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:18px; }
+        .code-map div { padding:16px 18px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--white); }
+        .code-map code { color:var(--orange); font:600 .68rem var(--f-mono); }
+        .code-map span { display:block; margin-top:7px; color:var(--ink-3); font-size:.72rem; line-height:1.6; }
+        :root[data-theme="dark"] .sample-input pre { background:#080b10; }
+        @media(max-width:950px) { .flow-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .flow-step:not(:last-child)::after { display:none; } }
+        @media(max-width:700px) { .flow-grid,.logic-grid,.test-grid,.boundary-grid,.code-map { grid-template-columns:1fr; } .flow-step { min-height:0; } }
+
+    
+/* Interaction principles: fast feedback, stable focus, and accessible targets. */
+/* Consistent hit areas for the controls people use most. */
+:where(.nav-links a, .navlinks a, .nav-cta, .portfolio-link, .btn, .card-link, .modal-actions a, .contact-links a) { min-height: 44px; display: inline-flex; align-items: center; }
+:where(.view-btn, .filter, .sort) { min-height: 44px; }
+.card-link { align-items: center; }
+
+:where(button, .btn, .nav-cta, .portfolio-link, .view-btn, .filter, .modal-close, .theme-toggle, .theme) { -webkit-tap-highlight-color: transparent; }
+:where(button, .btn, .nav-cta, .portfolio-link, .view-btn, .filter, .modal-close, .theme-toggle, .theme):focus-visible,
+a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.theme-toggle, .theme { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.theme-icon { display: inline-block; transform-origin: 50% 50%; transition: filter .16s ease, opacity .16s ease, transform .2s ease; }
+.theme-toggle.icon-changing .theme-icon, .theme.icon-changing .theme-icon { filter: blur(3px); opacity: .25; transform: rotate(-22deg) scale(.82); }
+.theme-toggle.confirmed, .theme.confirmed { animation: action-confirm .38s ease-out; }
+@keyframes action-confirm { 0% { box-shadow: 0 0 0 0 rgba(255,77,26,0); } 45% { box-shadow: 0 0 0 5px rgba(255,77,26,.16); } 100% { box-shadow: 0 0 0 9px rgba(255,77,26,0); } }
+/* Keep frequent interactions short; reserve the more visible transition for opening a task. */
+@media (hover:hover) and (pointer:fine) { :where(button, a, .p-card, .project-card) { touch-action: manipulation; } }
+@media (pointer:coarse) {
+  :where(.theme-toggle, .theme, .modal-close, .view-btn, .filter, .card-link) { min-height: 44px; }
+  :where(.view-btn, .filter) { padding-top: 10px; padding-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+</style>
+</head>
+<body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="bg-glow" aria-hidden="true"><div class="glow-a"></div><div class="glow-b"></div></div>
+    <div id="cd" aria-hidden="true"></div><div id="cr" aria-hidden="true"></div>
+
+    <nav id="main-nav" aria-label="Project navigation">
+        <a class="nav-brand" href="index.html" aria-label="Back to Shubham Kumar's portfolio"><span class="brand-mark"></span>Shubham Kumar</a>
+        <div class="nav-links">
+            <a href="#workflow">Workflow</a><a href="#planning">Logic</a><a href="#data-model">Data model</a><a href="#results">Results</a><a href="#architecture">Code</a>
+        </div>
+        <div class="nav-actions">
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><span class="theme-icon" id="theme-icon" aria-hidden="true">☾</span></button>
+            <a class="nav-cta" href="index.html">Portfolio ↗</a>
+        </div>
+    </nav>
+
+    <main>
+        <header class="resume-hero case-hero" id="top">
+            <div class="container">
+                <div class="eyebrow">Project casefile · 005 · Production planning &amp; simulation</div>
+                <div class="case-hero-grid">
+                    <div>
+                        <h1>SAP-style PP / MRP <span>planning simulator.</span></h1>
+                        <p class="hero-summary">An independent Python and SQLite simulation of selected Production Planning concepts, built around a make-to-stock bicycle front-suspension fork assembly. It converts dated demand into explainable in-house and purchase replenishment suggestions through multi-level BOM explosion, inventory netting and lead-time offsets.</p>
+                        <div class="hero-actions">
+                            <a class="btn btn-primary" href="#workflow">Explore the workflow <span aria-hidden="true">↓</span></a>
+                            <a class="btn btn-secondary" href="https://github.com/Nothing0g/sap-pp-mrp-simulator" target="_blank" rel="noopener noreferrer">Open GitHub repository ↗</a>
+                        </div>
+                        <div class="hero-meta"><span>Python 3.10+</span><span>SQLite</span><span>Multi-level BOM</span><span>CSV reporting</span><span>8 unit tests</span></div>
+                    </div>
+                    <aside class="snapshot" aria-label="Project at a glance">
+                        <div class="snapshot-label">Sample simulation · Key readouts</div>
+                        <div class="snapshot-row"><span class="snapshot-value">17</span><span class="snapshot-name">Simulated planned-order<br>suggestions in bundled run</span></div>
+                        <div class="snapshot-row"><span class="snapshot-value">10</span><span class="snapshot-name">Illustrative materials<br>in the sample master data</span></div>
+                        <div class="snapshot-row"><span class="snapshot-value">08</span><span class="snapshot-name">Automated engine<br>test cases</span></div>
+                        <div class="snapshot-row"><span class="snapshot-value">01</span><span class="snapshot-name">Plant per planning<br>run in this demo</span></div>
+                    </aside>
+                </div>
+            </div>
+        </header>
+
+        <section id="workflow">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">01 / Planning workflow</div><h2 class="section-title">From demand to <span>replenishment proposals.</span></h2></div><p class="section-note">The engine follows a small, transparent planning sequence instead of hiding the logic behind an enterprise system.</p></div>
+                <div class="flow-grid">
+                    <article class="flow-step"><span class="step-no">STEP 01</span><h3>Demand input</h3><p>Read material, due date and positive quantity from a structured CSV file.</p></article>
+                    <article class="flow-step"><span class="step-no">STEP 02</span><h3>BOM explosion</h3><p>Sequence parent materials before components and date component needs from the parent order start.</p></article>
+                    <article class="flow-step"><span class="step-no">STEP 03</span><h3>Stock netting</h3><p>Offset demand against unrestricted inventory while keeping safety stock protected.</p></article>
+                    <article class="flow-step"><span class="step-no">STEP 04</span><h3>Lot sizing</h3><p>Round shortages to the material's configured lot-size multiple.</p></article>
+                    <article class="flow-step"><span class="step-no">STEP 05</span><h3>Date &amp; output</h3><p>Estimate start dates using lead-time offsets and export planned-order suggestions to CSV.</p></article>
+                </div>
+                <div class="scope-callout"><strong>Scenario</strong><p>A discrete, make-to-stock planning example for a front suspension fork assembly. Parent planned orders drive dated component requirements; in-house materials are exploded through their BOMs, while externally procured shortages become purchase suggestions.</p></div>
+            </div>
+        </section>
+
+        <section id="planning" class="alt-section">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">02 / Planning logic</div><h2 class="section-title">Small rules. <span>Explainable outputs.</span></h2></div><p class="section-note">Each stage is implemented as a visible rule with validation and error handling, rather than a claim of complete SAP functionality.</p></div>
+                <div class="logic-grid">
+                    <article class="logic-card"><span class="logic-no">01 · STRUCTURE</span><h3>Multi-level BOM explosion</h3><p>Reads parent/component relationships and processes materials in parent-before-component order. Effective BOM alternatives are selected for the simulated parent start date; cycles stop the run with an error.</p></article>
+                    <article class="logic-card"><span class="logic-no">02 · INVENTORY</span><h3>Net stock, protect safety</h3><p>Uses unrestricted stock as a snapshot, reserves the configured safety-stock quantity, nets dated demand against the balance, and rounds any shortage to the material's lot-size multiple.</p></article>
+                    <article class="logic-card"><span class="logic-no">03 · PROCUREMENT</span><h3>Suggest the replenishment type</h3><p>In-house materials produce simulated planned-order suggestions and explode their planned quantities. Externally procured materials produce purchase suggestions and are not BOM-exploded.</p></article>
+                    <article class="logic-card"><span class="logic-no">04 · LEAD TIME</span><h3>Offset the start date</h3><p>Uses material planned lead time as a floor and compares it with a simple sequential routing-duration estimate based on setup/run minutes and work-centre minutes per day.</p></article>
+                    <article class="logic-card"><span class="logic-no">05 · VALIDATION</span><h3>Stop on invalid master data</h3><p>Checks demand dates and quantities, material/plant master data, missing effective BOMs and BOM cycles before returning a misleading plan.</p></article>
+                    <article class="logic-card"><span class="logic-no">06 · OUTPUT</span><h3>Keep the plan inspectable</h3><p>Persists simulated suggestions in a local PLAF-style table and exports rows with material, category, quantity, start date, finish date and lead-time days.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section id="data-model">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">03 / Data model</div><h2 class="section-title">SAP-inspired objects, <span>simplified for learning.</span></h2></div><p class="section-note">The SQLite schema uses names inspired by selected SAP PP objects, but its fields and behaviour are intentionally reduced for this standalone exercise.</p></div>
+                <div class="schema-wrap">
+                    <table class="schema-table">
+                        <thead><tr><th>Object / table</th><th>Data used in this project</th><th>Purpose in the simulation</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>MARA</code></td><td>Material ID, description, base unit</td><td>Material identity and display text</td></tr>
+                            <tr><td><code>MARC</code></td><td>Plant, procurement type, planned lead time, lot size, safety stock</td><td>Plant-specific planning controls</td></tr>
+                            <tr><td><code>MARD</code></td><td>Plant, storage location, unrestricted quantity</td><td>Available inventory snapshot for netting</td></tr>
+                            <tr><td><code>STKO / STPO</code></td><td>BOM parent, alternative, validity, component quantity and scrap</td><td>Multi-level bill-of-material structure</td></tr>
+                            <tr><td><code>CRHD</code></td><td>Work centre and available minutes per day</td><td>Capacity denominator for rough route-time estimate</td></tr>
+                            <tr><td><code>PLKO / PLPO</code></td><td>Routing validity, operation, work centre, setup and run time</td><td>Simple sequential routing-duration estimate</td></tr>
+                            <tr><td><code>PLAF</code></td><td>Material, plant, quantity, category and dates</td><td>Local simulated planned-order suggestions</td></tr>
+                            <tr><td><code>AFKO / AFPO</code></td><td>Minimal production-order header/item examples</td><td>Conceptual downstream objects only; not created by the MRP run</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="scope-callout"><strong>Important distinction</strong><p>These are not SAP tables reproduced as a compatible schema. They are simplified SQLite learning tables with selected SAP-like names and relationships. The project does not connect to SAP or write transactions into an SAP system.</p></div>
+            </div>
+        </section>
+
+        <section id="results" class="alt-section">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">04 / Sample output</div><h2 class="section-title">What the sample run <span>produces.</span></h2></div><p class="section-note">The bundled demonstration run reports 17 simulated planned orders. The rows below are excerpts from the documented sample output.</p></div>
+                <div class="metric-grid">
+                    <article class="metric-panel"><span>Simulated orders</span><strong>17</strong><p>Rows produced by the bundled sample run.</p></article>
+                    <article class="metric-panel"><span>Root planned quantity</span><strong>9 <small>EA</small></strong><p>12 required less 3 unrestricted finished units.</p></article>
+                    <article class="metric-panel"><span>Example purchase lot</span><strong>20 <small>SET</small></strong><p>Lot-rounded purchase suggestion for SEAL-KIT.</p></article>
+                    <article class="metric-panel"><span>Lead-time offset</span><strong>2 <small>days</small></strong><p>Root order example: finish 10 Dec, start 8 Dec 2026.</p></article>
+                </div>
+                <div class="result-wrap">
+                    <table class="result-table">
+                        <thead><tr><th>Planned order</th><th>Material</th><th>Category</th><th>Quantity</th><th>Start date</th><th>Finish date</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>SIM-0001</code></td><td>FORK-100</td><td><span class="order-type">IN_HOUSE</span></td><td>9 EA</td><td>08 Dec 2026</td><td>10 Dec 2026</td></tr>
+                            <tr><td><code>SIM-0002</code></td><td>FORK-100</td><td><span class="order-type">IN_HOUSE</span></td><td>8 EA</td><td>15 Dec 2026</td><td>17 Dec 2026</td></tr>
+                            <tr><td><code>SIM-0007</code></td><td>SEAL-KIT</td><td><span class="order-type purchase">PURCHASE</span></td><td>20 SET</td><td>11 Dec 2026</td><td>15 Dec 2026</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="sample-input"><h3>Example demand input</h3><pre>material_id,due_date,quantity
+FORK-100,2026-12-10,12
+FORK-100,2026-12-17,8</pre></div>
+            </div>
+        </section>
+
+        <section id="verification">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">05 / Testing</div><h2 class="section-title">Validation beyond <span>the happy path.</span></h2></div><p class="section-note">The repository includes eight automated unit tests. The documented test run passed after test fixtures were corrected to reflect safety-stock netting.</p></div>
+                <div class="test-grid">
+                    <div class="test-item"><span class="test-mark">✓</span><span>Multi-level BOM explosion creates both in-house and purchase suggestions.</span></div>
+                    <div class="test-item"><span class="test-mark">✓</span><span>Stock is netted while configured safety stock remains protected.</span></div>
+                    <div class="test-item"><span class="test-mark">✓</span><span>Lot-size rounding is applied and the rounded planned quantity is exploded.</span></div>
+                    <div class="test-item"><span class="test-mark">✓</span><span>Material lead time and routing estimate offset the planned start date.</span></div>
+                    <div class="test-item"><span class="test-mark">✓</span><span>External materials generate purchase suggestions without BOM explosion.</span></div>
+                    <div class="test-item"><span class="test-mark">✓</span><span>BOM cycles are detected and stop recursive planning.</span></div>
+                    <div class="test-item"><span class="test-mark">✓</span><span>Missing effective BOMs produce an explanatory planning error.</span></div>
+                    <div class="test-item"><span class="test-mark">✓</span><span>Invalid dates and non-positive demand quantities are rejected.</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="limits" class="alt-section">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">06 / Scope &amp; limitations</div><h2 class="section-title">A learning model, <span>not a live ERP.</span></h2></div><p class="section-note">The implementation is intentionally transparent and small. Its boundaries matter as much as its features.</p></div>
+                <div class="boundary-grid">
+                    <article class="boundary-card"><h3>What it demonstrates</h3><p>Discrete make-to-stock planning, master-data relationships, BOM explosion, inventory netting, lot sizing, basic routing offsets, error handling, testing and CSV reporting.</p></article>
+                    <article class="boundary-card"><h3>What it does not do</h3><p>No live SAP connection, no MM purchase requisitions, no production-order creation, no PLM / PEO / PLMSI integration and no production deployment.</p></article>
+                    <article class="boundary-card"><h3>Scheduling assumptions</h3><p>Lead-time offsets use calendar days. Routing duration is a rough estimate; it does not level finite capacity, sequence shop-floor work or establish manufacturing feasibility.</p></article>
+                    <article class="boundary-card"><h3>Sample-data boundaries</h3><p>Material IDs, quantities, stock, dates, BOMs, routes and work centres are invented for this exercise. The stock model omits reservations, open purchase orders and scheduled receipts.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section id="architecture">
+            <div class="container">
+                <div class="section-head"><div><div class="section-kicker">07 / Code structure</div><h2 class="section-title">Separate the engine, <span>data and interface.</span></h2></div><p class="section-note">The repository is organised so the planning logic, local schema, command-line runner and tests can be inspected independently.</p></div>
+                <div class="code-map">
+                    <div><code>pp_mrp/engine.py</code><span>MRP netting, BOM explosion, routing offset and validation logic.</span></div>
+                    <div><code>pp_mrp/database.py</code><span>SQLite connection, schema initialisation and sample-data loading.</span></div>
+                    <div><code>pp_mrp/__main__.py</code><span>Command-line interface for local planning runs and CSV output.</span></div>
+                    <div><code>sql/schema.sql · seed.sql</code><span>Simplified SAP-inspired tables and illustrative master data.</span></div>
+                    <div><code>tests/test_engine.py</code><span>Eight automated tests for planning behaviour and error paths.</span></div>
+                    <div><code>docs/PLANNING_NOTES.md</code><span>Object mapping, process assumptions, boundaries and user guide.</span></div>
+                </div>
+                <div class="sample-input"><h3>Run locally</h3><pre>python3 -m pp_mrp --reset
+python3 -m unittest discover -s tests -v</pre></div>
+                <div class="source-links">
+                    <a href="https://github.com/Nothing0g/sap-pp-mrp-simulator" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a>
+                    <a href="https://github.com/Nothing0g/sap-pp-mrp-simulator/blob/main/README.md" target="_blank" rel="noopener noreferrer">README ↗</a>
+                    <a href="https://github.com/Nothing0g/sap-pp-mrp-simulator/blob/main/docs/PLANNING_NOTES.md" target="_blank" rel="noopener noreferrer">Planning notes ↗</a>
+                    <a href="https://github.com/Nothing0g/sap-pp-mrp-simulator/blob/main/docs/DEBUGGING_LOG.md" target="_blank" rel="noopener noreferrer">Debugging log ↗</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="contact-band"><div class="container"><div class="contact-inner"><div><div class="contact-kicker">Project 005 · Production planning simulation</div><h2>From master data to <span>clear planning signals.</span></h2><p>Shubham Kumar · Delhi Technological University</p></div><div class="contact-links"><a href="resume.html#projects">All projects ↗</a><a href="index.html">Portfolio ↗</a><a href="mailto:shubham1sure@gmail.com">Contact ↗</a></div></div></div></section>
+    </main>
+
+    <footer>
+        <div class="footer-inner"><span>© 2026 · Shubham Kumar</span><span>Python · SQLite · Production Planning</span><a href="#top">Back to top ↑</a></div>
+    </footer>
+
+    <script>
+        const root = document.documentElement;
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        function applyTheme(theme, confirmed = false) {
+            const dark = theme === 'dark';
+            root.setAttribute('data-theme', dark ? 'dark' : 'light');
+            themeIcon.textContent = dark ? '☀' : '☾';
+            const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+            themeToggle.setAttribute('aria-label', label);
+            themeToggle.setAttribute('title', label);
+            themeToggle.setAttribute('aria-pressed', String(dark));
+            try { localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light'); } catch (e) { /* Page theme still changes. */ }
+            if (confirmed) {
+                themeToggle.classList.remove('icon-changing', 'confirmed');
+                void themeToggle.offsetWidth;
+                themeToggle.classList.add('icon-changing');
+                requestAnimationFrame(() => themeToggle.classList.remove('icon-changing'));
+                themeToggle.classList.add('confirmed');
+                window.setTimeout(() => themeToggle.classList.remove('confirmed'), 420);
+            }
+        }
+        applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+        themeToggle.addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
+
+        const nav = document.getElementById('main-nav');
+        const onScroll = () => nav.classList.toggle('sc', window.scrollY > 60);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        const cursorDot = document.getElementById('cd');
+        const cursorRing = document.getElementById('cr');
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            window.addEventListener('mousemove', (event) => {
+                cursorDot.style.left = event.clientX + 'px';
+                cursorDot.style.top = event.clientY + 'px';
+                cursorRing.style.left = event.clientX + 'px';
+                cursorRing.style.top = event.clientY + 'px';
+            }, { passive: true });
+            document.addEventListener('pointerover', (event) => {
+                if (event.target.closest('a, button')) document.body.classList.add('h');
+            });
+            document.addEventListener('pointerout', (event) => {
+                if (event.target.closest('a, button')) document.body.classList.remove('h');
+            });
+        }
+    </script>
+</body>
+</html>

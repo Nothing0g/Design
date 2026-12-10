@@ -1,0 +1,15 @@
+Shubham Kumar — Mechanical Engineering Portfolio
+
+Deployment:
+1. Upload the contents of this folder to the root of your GitHub Pages repository.
+2. Keep the assets/ folder and its subfolders intact.
+3. Replace existing files with files from this package.
+
+Pages:
+- index.html      Main portfolio
+- projects.html   Complete project library
+- resume.html     Combined engineering profile and resume downloads
+- posha.html      POSHA battery door case study
+- sap-mrp.html    SAP-style PP / MRP simulator case study
+
+Assets include internship certificates and preview images, project visuals, resume PDFs, and the POSHA project report.
