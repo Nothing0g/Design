@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Differential Gear Assembly">
-<defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#202d3a" stroke-width="1"/></pattern><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#15212d"/><stop offset="1" stop-color="#111820"/></linearGradient></defs>
-<rect width="800" height="450" fill="url(#bg)"/><rect width="800" height="450" fill="url(#g)"/>
-<path d="M28 77H772" stroke="#687d92" opacity=".35"/><text x="34" y="39" fill="#dfe8f1" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="1.8">DIFFERENTIAL GEAR ASSEMBLY</text><text x="34" y="61" fill="#ff5b2e" font-family="monospace" font-size="10" letter-spacing="2">BEVEL GEARS · TORQUE SPLIT · MOTION STUDY</text>
-
-<g fill="none" stroke="#95a9bf" stroke-width="3"><path d="M110 230H690"/><path d="M170 200V260M630 200V260"/><rect x="260" y="154" width="280" height="190" rx="55" fill="#1d2a37"/><circle cx="400" cy="249" r="78"/><circle cx="400" cy="249" r="22"/><circle cx="335" cy="249" r="28" fill="#263b4e"/><circle cx="465" cy="249" r="28" fill="#263b4e"/><path d="M335 221L465 277M335 277L465 221"/></g>
-<g fill="none" stroke="#ff5b2e" stroke-width="3"><path d="M88 230H160m-12-8 12 8-12 8M640 230h72m-12-8 12 8-12 8"/><path d="M400 145v-34m-8 11 8-11 8 11"/></g>
-<g fill="#dfe8f1" font-family="monospace" font-size="12"><text x="90" y="286">LEFT OUTPUT</text><text x="625" y="286">RIGHT OUTPUT</text><text x="360" y="365">SPIDER / SIDE GEARS</text></g>
-<path d="M30 414H770" stroke="#ff5b2e" stroke-width="2" opacity=".9"/><text x="34" y="435" fill="#687d92" font-family="monospace" font-size="10" letter-spacing="1.6">ENGINEERING PROJECT  /  SHUBHAM KUMAR</text></svg>
