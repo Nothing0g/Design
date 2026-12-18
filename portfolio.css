@@ -50,7 +50,7 @@ p,li{color:var(--sub)}
 .tools{transform-origin:right center;border-radius:40px}
 #links,#find,#menu{transition:opacity .23s,visibility .23s,clip-path .32s}
 .reading #mast{background:none;pointer-events:none;backdrop-filter:none}
-.reading .bar{width:calc(100% - 40px);height:68px}
+.reading .bar{width:calc(100% - 40px);height:var(--compact-nav)}
 .reading #mast :is(#links,#find,#menu){opacity:0;visibility:hidden;pointer-events:none}
 .reading :is(#find,#menu){position:absolute}
 .reading :is(.signature,.tools){pointer-events:auto;opacity:.81;scale:.89;background:var(--glass)}
@@ -98,13 +98,22 @@ p,li{color:var(--sub)}
 }
 #picker{position:absolute;bottom:100%;width:min(335px,94vw);left:50%;translate:-50% 0;background:var(--glass);backdrop-filter:blur(22px);box-shadow:0 12px 50px #12243826;padding:10px;border-radius:22px;border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;max-height:min(62svh,100svh - 150px);transform-origin:50% 100%}
 body:has(dialog[open],#mast.expanded) #dock{visibility:hidden;opacity:0;pointer-events:none}
+/* Section links and sticky headings share the space below both navigation rows. */
+:root{--compact-nav:68px;--chapter-padding:clamp(74px,8.6vw,148px)}
+html:has(.contents){
+ --tabs-height:calc(1.5rem + 38px);
+ --nav-bottom:calc(var(--compact-nav) + var(--tabs-height));
+ --heading-gap:clamp(28px,3vw,48px);
+ scroll-padding-top:var(--nav-bottom);
+}
 body:has(.contents){--nav:78px}
-body:has(.contents) .contents{top:67px}
-html:has(.contents){scroll-padding-top:134px}
+.reading body:has(.contents) #mast{background:var(--bg)}
+.contents~.chapter{scroll-margin-top:calc(var(--heading-gap) - var(--chapter-padding))}
+.contents~.chapter .section-label{top:calc(var(--nav-bottom) + var(--heading-gap))}
 @media(max-width:760px){
- .reading .bar{width:calc(100% - 28px);height:60px}
+ :root{--compact-nav:60px;--chapter-padding:55px}
+ .reading .bar{width:calc(100% - 28px)}
  .reading :is(.signature,.tools){scale:.95}
- body:has(.contents) .contents{top:59px}
  #dock{bottom:calc(12px + env(safe-area-inset-bottom))}
  .rail{gap:0;padding:4px;--slot:44px}
  .rail>*{width:min(var(--slot),calc((100vw - 44px)/7))}
@@ -136,7 +145,8 @@ html:has(.contents){scroll-padding-top:134px}
 .opening-links{gap:25px;margin-top:32px}
 .social{gap:2px}.social a{width:42px;height:42px;justify-content:center;font-size:0}
 .social svg{width:21px}.social a:after{display:none}.social a:hover{transform:translateY(-3px)}.social a{transition:transform .25s}
-.showcase,.chapter,.library,.opening,footer{padding:clamp(74px,8.6vw,148px) 0}
+.showcase,.library,.opening,footer{padding:clamp(74px,8.6vw,148px) 0}
+.chapter{padding:var(--chapter-padding) 0}
 .showcase{padding-top:5vw}
 .heading{gap:20px;margin-bottom:50px}
 .heading h2{margin-right:5px}
@@ -230,8 +240,8 @@ main:not(.index main){padding-top:var(--nav)}
 .resume .snapshot-label{margin-bottom:16px}
 .snapshot-value,.metric-panel strong{display:block;font-weight:505;letter-spacing:-.06em;font-size:clamp(1.85rem,3.5vw,4.1rem);line-height:1.1}
 .snapshot-name{display:block;margin-top:9px;line-height:1.35;color:var(--sub)}
-.contents{position:sticky;top:0;z-index:10;background:var(--glass);backdrop-filter:blur(20px);border-block:1px solid var(--line);overflow:auto;scrollbar-width:thin}
-.contents .frame{display:flex;gap:32px;white-space:nowrap;padding:18px 0;font-size:.935rem;font-weight:505}
+.contents{position:sticky;top:var(--compact-nav);z-index:10;background:var(--bg);border-block:1px solid var(--line);overflow:auto;scrollbar-width:none}
+.contents .frame{display:flex;align-items:center;gap:32px;white-space:nowrap;height:calc(var(--tabs-height) - 2px);font-size:.935rem;font-weight:505}
 .contents a[aria-current],.more,.project-case-link,.source-links a,.report-actions a,.download-arrow,.dialog-tools a{color:var(--link)}
 .technical{width:100%;display:block;border-radius:12px;margin-bottom:45px}
 .section-head{margin-bottom:42px}
@@ -293,7 +303,7 @@ th,td{text-align:left;border-bottom:1px solid var(--line);padding:14px 12px}
 .list .caption p{display:none}
 .filterbar{gap:12px;margin-bottom:26px;font-size:.9rem}.filterbar input{flex-basis:100%}.filterbar select{padding-inline:0 23px;background-position:right 5px center}
 #skills .skill-line,#achievements .chapter-body,.metric-grid,.concept-grid,.skill-grid,.credentials-grid,.case-grid-lower,.download-grid,.boundary-grid,.focus-item,.steps>div{grid-template-columns:minmax(0,1fr);gap:9px}
-.chapter,.library,.opening,footer{padding:55px 0}.placement{padding-left:24px}.chapter-body p{font-size:1rem}
+.library,.opening,footer{padding:55px 0}.placement{padding-left:24px}.chapter-body p{font-size:1rem}
 #skills .skill-line,.skill-line{padding:24px 0}
 #about .chapter-body>.lead,.section-title{font-size:1.85rem}.contents .frame{gap:20px}.contents a:last-child{padding-right:20px}
 .dialog-tools{padding:9px 14px;gap:9px}.sheet article{padding:25px}
