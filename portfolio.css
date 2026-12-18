@@ -64,10 +64,10 @@ p,li{color:var(--sub)}
 .rail{
  --slot:53px;--rise:44px;--ease:cubic-bezier(.2,.85,.25,1);
  display:flex;gap:2px;padding:5px;align-items:center;user-select:none;
- background:var(--glass);backdrop-filter:blur(22px) saturate(145%);
+ background:var(--glass);
  border-radius:32px;border:1px solid var(--line);
  box-shadow:0 8px 26px #12243820,0 2px 6px #1021340d;
- opacity:.68;filter:blur(.85px);transition:opacity .22s,filter .2s,border-radius .3s,box-shadow .3s;
+ color:var(--sub);transition:color .22s,border-radius .3s,box-shadow .3s;
 }
 .rail>*{
  display:grid;place-items:center;position:relative;border-radius:22px;
@@ -82,16 +82,17 @@ p,li{color:var(--sub)}
  font-size:clamp(8px,2.35vw,10.5px);letter-spacing:-.022em;line-height:1.2;white-space:nowrap;
  transition:translate .2s;
 }
-#dock:is(.peek,:has(:focus-visible)) .rail{
- --slot:62px;--rise:55px;opacity:1;filter:none;border-radius:23px;
+#dock:is(.peek,.pinned,:has(:focus-visible)) .rail{
+ --slot:62px;--rise:55px;color:var(--ink);border-radius:23px;
  box-shadow:0 12px 32px #12243824,0 2px 6px #1021340d;
 }
-#dock:is(.peek,:has(:focus-visible)) .rail>*{border-radius:17px}
+#dock:is(.peek,.pinned,:has(:focus-visible)) .rail>*{border-radius:17px}
+#dock.pinned .rail svg{scale:1.12}
 /* Bridge the gap between the Projects button and its popover. */
 #dock:has(#browse[aria-expanded=true]){padding-top:10px}
 @media(hover:hover){
- #dock.peek .rail:hover svg{translate:0 -8px;scale:1}
- #dock.peek .rail:hover .tip{opacity:1;translate:0 0;transition:opacity .15s .04s,translate .22s}
+ #dock:is(.peek,.pinned) .rail:hover svg{translate:0 -8px;scale:1}
+ #dock:is(.peek,.pinned) .rail:hover .tip{opacity:1;translate:0 0;transition:opacity .15s .04s,translate .22s}
  #dock.peek .rail>*:hover{color:var(--link);background:color-mix(in srgb,var(--link) 11%,transparent)}
  #dock.peek .rail>*:hover svg{transform:translateY(-1px) scale(1.1)}
 }
@@ -107,7 +108,7 @@ html:has(.contents){scroll-padding-top:134px}
  #dock{bottom:calc(12px + env(safe-area-inset-bottom))}
  .rail{gap:0;padding:4px;--slot:44px}
  .rail>*{width:min(var(--slot),calc((100vw - 44px)/7))}
- #dock:not(.peek,:has(:focus-visible)) .rail>*{width:min(44px,calc((100vw - 58px)/7))}
+ #dock:not(.peek,.pinned,:has(:focus-visible)) .rail>*{width:min(44px,calc((100vw - 58px)/7))}
  .rail>:nth-child(3) .tip{scale:.93 1}
 }
 @media(max-height:440px){#dock{bottom:6px}#picker{max-height:calc(100svh - 97px)}}

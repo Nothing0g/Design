@@ -38,8 +38,22 @@ for(const b of controls){
  const tip=document.createElement('span');tip.className='tip';tip.setAttribute('aria-hidden','true');
  tip.textContent=b===controls[0]?'Top':b.getAttribute('aria-label');b.append(tip);
 }
-// Hover previews are independent of link activation. Taps and keyboard
-// activation can still open the project list without pinning the dock.
+// Remember the dock size across in-tab navigation, never its labels or menu.
+const pinKey='shubham-air:dock-pinned';
+function restorePin(){
+ try{dock.classList.toggle('pinned',sessionStorage.getItem(pinKey)==='1')}catch{}
+}
+restorePin();
+addEventListener('pageshow',restorePin);
+document.addEventListener('click',e=>{
+ const pin=dock.contains(e.target);
+ if(pin===dock.classList.contains('pinned'))return;
+ dock.classList.toggle('pinned',pin);
+ try{if(pin)sessionStorage.setItem(pinKey,'1');else sessionStorage.removeItem(pinKey)}catch{}
+ queueTravel();
+},true);
+
+// Hover controls the temporary preview and the Projects popover.
 let projectDelay;
 function cancelPreview(){clearTimeout(projectDelay)}
 function endPeek(){
@@ -94,7 +108,7 @@ function track(){
   toggle(menu,false);
   for(const el of fades)el.inert=reading;
  }
- const visible=!homePage||reading;
+ const visible=!homePage||reading||dock.classList.contains('pinned');
  if(shown!==visible){
   shown=visible;
   if(!visible){toggle(browse,false);endPeek()}
