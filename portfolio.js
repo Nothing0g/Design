@@ -33,22 +33,44 @@ const controls=all('#dock .rail > *'),rail=$('#dock .rail'),homePage=!!$('#hero'
 const tabs=all('.contents a').map(a=>[a,document.getElementById(a.hash.slice(1))]).filter(pair=>pair[1]);
 const sections=homePage?['hero','projects','experience','about','contact'].map((id,i)=>[$('#'+id),controls[i===4?5:i]]):[];
 const fades=[$('#links'),$('#find'),menu];
-let reading,shown,pressedTimer,activeLink;
+let reading,shown,activeLink;
 for(const b of controls){
  const tip=document.createElement('span');tip.className='tip';tip.setAttribute('aria-hidden','true');
- tip.textContent=b.getAttribute('aria-label');b.append(tip);
+ tip.textContent=b===controls[0]?'Top':b.getAttribute('aria-label');b.append(tip);
 }
-function engage(){
- dock.classList.add('engaged');
- clearTimeout(pressedTimer);
- pressedTimer=setTimeout(()=>dock.classList.remove('engaged'),1250);
+// Hover previews are independent of link activation. Taps and keyboard
+// activation can still open the project list without pinning the dock.
+let projectDelay;
+function cancelPreview(){clearTimeout(projectDelay)}
+function endPeek(){
+ cancelPreview();
+ if(!dock.classList.contains('peek'))return;
+ dock.classList.remove('peek');
+ if(!picker.matches(':focus-within'))toggle(browse,false);
 }
-rail.addEventListener('click',engage);
-document.addEventListener('pointerdown',e=>{
- if(!dock.contains(e.target)){dock.classList.remove('engaged');toggle(browse,false)}
+function peek(e){
+ if(e.pointerType!=='mouse'||dock.classList.contains('peek'))return;
+ dock.classList.add('peek');
+}
+rail.addEventListener('pointerenter',peek);
+rail.addEventListener('pointermove',peek);
+browse.addEventListener('pointerenter',e=>{
+ if(e.pointerType!=='mouse'||!picker.hidden)return;
+ cancelPreview();
+ projectDelay=setTimeout(()=>{
+  if(dock.classList.contains('peek')&&browse.matches(':hover'))toggle(browse,true);
+ },180);
 });
+browse.addEventListener('pointerleave',cancelPreview);
+browse.addEventListener('pointerdown',cancelPreview);
+rail.addEventListener('pointerover',e=>{
+ if(e.pointerType==='mouse'&&e.target.closest('a,button')&&!browse.contains(e.target))toggle(browse,false);
+});
+dock.addEventListener('pointerleave',endPeek);
+addEventListener('scroll',endPeek,{passive:true});
+addEventListener('blur',endPeek);
 dock.addEventListener('focusout',()=>requestAnimationFrame(()=>{
- if(!dock.contains(document.activeElement)){dock.classList.remove('engaged');toggle(browse,false)}
+ if(!dock.contains(document.activeElement))toggle(browse,false);
 }));
 dock.addEventListener('keydown',e=>{
  const idx=controls.indexOf(e.target);
@@ -64,7 +86,6 @@ dock.addEventListener('keydown',e=>{
   items[next].focus();
  }
 });
-$('#dock-search').onclick=()=>$('#find').click();
 function track(){
  const y=scrollY,screen=innerHeight,next=y>(reading?22:58);
  if(next!==reading){
@@ -72,12 +93,11 @@ function track(){
   root.classList.toggle('reading',reading);
   toggle(menu,false);
   for(const el of fades)el.inert=reading;
-  $('#dock-search').hidden=!reading;
  }
  const visible=!homePage||reading;
  if(shown!==visible){
   shown=visible;
-  if(!visible){toggle(browse,false);dock.classList.remove('engaged')}
+  if(!visible){toggle(browse,false);endPeek()}
   dock.inert=!visible;dock.setAttribute('aria-hidden',String(!visible));
   root.classList.toggle('docked',visible);
   if(visible&&animated())gs.fromTo(controls,{y:8},{y:0,duration:.35,stagger:.018,ease:'power3.out',overwrite:'auto',clearProps:'transform'});
@@ -129,12 +149,13 @@ function search(){
 }
 query.oninput=search;query.onkeydown=e=>{if(['Enter','ArrowDown'].includes(e.key)){e.preventDefault();const a=$('.results a');if(e.key==='Enter')a?.click();else a?.focus()}};
 lookup.addEventListener('click',e=>{if(e.target.closest('a'))lookup.close()});
-$('#find').onclick=()=>{query.value='';search();show(lookup);query.focus()};
+function openSearch(){query.value='';search();show(lookup);query.focus()}
+$('#find').onclick=$('#dock-search').onclick=openSearch;
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('dialog[open]')){
   for(const b of [menu,browse])if(b.getAttribute('aria-expanded')==='true'){toggle(b,false);b.focus()}
  }
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!viewer.open){e.preventDefault();if(lookup.open)lookup.close();else $('#find').click()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!viewer.open){e.preventDefault();if(lookup.open)lookup.close();else openSearch()}
 });
 function modal(title,body,file){
  $('#viewer .dialog-tools span').textContent=title;
@@ -198,6 +219,86 @@ if(gallery){
  view.onclick=()=>render(true);render();if(library)detail();
 }
 track();
+// The tip stays exactly on the pointer. Only the wings and action badge ease.
+function setupCursor(){
+ const fine=matchMedia('(hover:hover) and (pointer:fine) and (forced-colors:none)');
+ const cursor=document.createElement('div');
+ cursor.id='air-pointer';
+ cursor.setAttribute('aria-hidden','true');
+ cursor.innerHTML=`
+  <svg class="glider" viewBox="0 0 30 30">
+   <path d="M2 2 26 13 15 15 12 26Z" fill="#132944" stroke="white" stroke-width="1.7" stroke-linejoin="round"/>
+   <path d="M4 4 15 15 12 23Z" fill="#689ee0"/>
+  </svg>
+  <div class="badge">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path class="open" d="M5 19 19 5M6 5h13v13"/>
+    <path class="inspect" d="M4 12h16M12 4v16"/>
+    <path class="save" d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/>
+    <path class="send" d="M3 5h18v14H3zM3 6l9 7 9-7"/>
+   </svg>
+  </div><div class="ping"></div>`;
+ document.body.append(cursor);
+ const glider=cursor.querySelector('.glider'),ping=cursor.querySelector('.ping');
+ let x=0,y=0,t=0,visible=false,frame=0,settle;
+ function hide(){
+  if(!visible)return;
+  visible=false;
+  root.classList.remove('custom-pointer');
+  cursor.classList.remove('down');
+  clearTimeout(settle);
+  glider.style.removeProperty('rotate');
+ }
+ function update(target){
+  if(!target||!fine.matches||reduced.matches||$('dialog[open]')||
+   target.closest('input,textarea,select,[contenteditable],iframe,object,embed,video'))return hide();
+  const link=target.closest('a,button,summary,[role=button]');
+  let mode=target.closest('.sky')?'flight':'default';
+  if(link){
+   if(link.matches('[download]'))mode='save';
+   else if(link.matches('.entry,.download-card'))mode='open';
+   else if(link.matches('.certificate'))mode='inspect';
+   else if(link.matches('.email'))mode='send';
+   else mode='link';
+  }
+  if(cursor.dataset.mode!==mode)cursor.dataset.mode=mode;
+  if(!visible){root.classList.add('custom-pointer');visible=true}
+ }
+ function move(e){
+  if(e.pointerType!=='mouse')return hide();
+  const now=performance.now(),dx=e.clientX-x,dy=e.clientY-y;
+  const bank=visible?Math.max(-24,Math.min(24,(dx-dy)*18/Math.max(8,now-t))):0;
+  x=e.clientX;y=e.clientY;t=now;
+  update(e.target);
+  if(!visible)return;
+  cursor.style.transform='translate3d('+x+'px,'+y+'px,0)';
+  if(cursor.dataset.mode==='flight'){
+   glider.style.rotate=bank+'deg';
+   clearTimeout(settle);
+   settle=setTimeout(()=>glider.style.removeProperty('rotate'),90);
+  }
+ }
+ document.addEventListener('pointermove',move,{passive:true});
+ document.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse')return hide();
+  if(!visible)return;
+  cursor.classList.add('down');
+  ping.animate([{transform:'scale(.25)',opacity:.85},{transform:'scale(1.25)',opacity:0}],{duration:420,easing:'ease-out'});
+ });
+ document.addEventListener('pointerup',()=>cursor.classList.remove('down'));
+ document.addEventListener('pointerout',e=>{if(!e.relatedTarget)hide()});
+ document.addEventListener('pointercancel',hide);
+ document.addEventListener('visibilitychange',hide);
+ addEventListener('blur',hide);
+ addEventListener('pagehide',hide);
+ fine.addEventListener('change',hide);
+ reduced.addEventListener('change',hide);
+ addEventListener('scroll',()=>{
+  if(!visible||frame)return;
+  frame=requestAnimationFrame(()=>{frame=0;if(visible)update(document.elementFromPoint(x,y))});
+ },{passive:true});
+}
+setupCursor();
 // Separate tracking and visibility transforms make quick direction changes interruptible.
 if(gs){
  const outer=$('#preview'),face=$('#preview img');

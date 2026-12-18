@@ -60,22 +60,42 @@ p,li{color:var(--sub)}
 .reading :is(.signature,.tools):is(:hover,:focus-within){opacity:1;scale:1}
 #dock{position:fixed;z-index:82;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));translate:-50% 84px;opacity:0;visibility:hidden;pointer-events:none;transition:translate .22s ease-in,opacity .22s,visibility .22s;font-size:.9rem;font-weight:520}
 .docked #dock{visibility:visible;translate:-50% 0;opacity:1;pointer-events:auto;transition:translate .48s cubic-bezier(.15,.9,.2,1),opacity .32s}
-.rail{display:flex;gap:2px;padding:6px;align-items:center;background:var(--glass);backdrop-filter:blur(22px) saturate(145%);border-radius:40px;border:1px solid var(--line);box-shadow:0 10px 35px #12243819,0 2px 6px #1021340d;opacity:.73;scale:.9;transition:scale .27s ease-out,opacity .27s}
-.rail>*{display:grid;place-items:center;position:relative;border-radius:50%;height:44px;width:44px;min-width:0;touch-action:manipulation}
-.rail svg{width:19px;height:19px;filter:blur(.32px);transition:transform .32s cubic-bezier(.25,.8,.3,1.6),filter .22s}
+/* Grow from the bottom edge so moving onto the dock never moves it away. */
+.rail{
+ --slot:53px;--rise:44px;--ease:cubic-bezier(.2,.85,.25,1);
+ display:flex;gap:2px;padding:5px;align-items:center;user-select:none;
+ background:var(--glass);backdrop-filter:blur(22px) saturate(145%);
+ border-radius:32px;border:1px solid var(--line);
+ box-shadow:0 8px 26px #12243820,0 2px 6px #1021340d;
+ opacity:.68;filter:blur(.85px);transition:opacity .22s,filter .2s,border-radius .3s,box-shadow .3s;
+}
+.rail>*{
+ display:grid;place-items:center;position:relative;border-radius:22px;
+ height:var(--rise);width:min(var(--slot),calc((100vw - 44px)/7));min-width:0;
+ touch-action:manipulation;transition:width .32s var(--ease),height .32s var(--ease),border-radius .25s,background-color .2s,color .2s,scale .13s;
+}
+.rail svg{width:20px;height:20px;transition:translate .23s var(--ease),scale .24s var(--ease),transform .27s cubic-bezier(.2,.8,.3,1.45)}
 .rail :is([aria-current],[aria-expanded=true],:focus-visible){color:var(--link);background:color-mix(in srgb,var(--link) 11%,transparent)}
 .rail :focus-visible{outline-offset:-2px}
-#dock:is(.engaged,:has([aria-expanded=true]),:has(:focus-visible)) .rail{opacity:1;scale:1;transition:scale .38s cubic-bezier(.2,.85,.35,1.32),opacity .2s}
-#dock:is(.engaged,:has([aria-expanded=true]),:has(:focus-visible)) .rail svg{filter:none}
-.tip{position:absolute;bottom:calc(100% + 16px);left:50%;translate:-50% 5px;pointer-events:none;opacity:0;background:var(--ink);color:var(--bg);font-size:.82rem;white-space:nowrap;border-radius:10px;padding:6px 12px;transition:opacity .15s,translate .23s}
-#dock:not(:has([aria-expanded=true])) :focus-visible>.tip{opacity:1;translate:-50% 0}
-@media(hover:hover){
- .rail:hover{opacity:.93}
- .rail>*:hover{color:var(--link);background:color-mix(in srgb,var(--link) 11%,transparent)}
- .rail>*:hover svg{filter:none;transform:translateY(-2px) scale(1.14)}
- #dock:not(:has([aria-expanded=true])) .rail>*:hover .tip{opacity:1;translate:-50% 0;transition-delay:.14s}
+.tip{
+ position:absolute;bottom:6px;pointer-events:none;opacity:0;translate:0 6px;
+ font-size:clamp(8px,2.35vw,10.5px);letter-spacing:-.022em;line-height:1.2;white-space:nowrap;
+ transition:translate .2s;
 }
-#picker{position:absolute;bottom:calc(100% + 10px);width:min(335px,94vw);left:50%;translate:-50% 0;background:var(--glass);backdrop-filter:blur(22px);box-shadow:0 12px 50px #12243826;padding:10px;border-radius:22px;border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;max-height:min(62svh,100svh - 150px);transform-origin:50% 100%}
+#dock:is(.peek,:has(:focus-visible)) .rail{
+ --slot:62px;--rise:55px;opacity:1;filter:none;border-radius:23px;
+ box-shadow:0 12px 32px #12243824,0 2px 6px #1021340d;
+}
+#dock:is(.peek,:has(:focus-visible)) .rail>*{border-radius:17px}
+/* Bridge the gap between the Projects button and its popover. */
+#dock:has(#browse[aria-expanded=true]){padding-top:10px}
+@media(hover:hover){
+ #dock.peek .rail:hover svg{translate:0 -8px;scale:1}
+ #dock.peek .rail:hover .tip{opacity:1;translate:0 0;transition:opacity .15s .04s,translate .22s}
+ #dock.peek .rail>*:hover{color:var(--link);background:color-mix(in srgb,var(--link) 11%,transparent)}
+ #dock.peek .rail>*:hover svg{transform:translateY(-1px) scale(1.1)}
+}
+#picker{position:absolute;bottom:100%;width:min(335px,94vw);left:50%;translate:-50% 0;background:var(--glass);backdrop-filter:blur(22px);box-shadow:0 12px 50px #12243826;padding:10px;border-radius:22px;border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;max-height:min(62svh,100svh - 150px);transform-origin:50% 100%}
 body:has(dialog[open],#mast.expanded) #dock{visibility:hidden;opacity:0;pointer-events:none}
 body:has(.contents){--nav:78px}
 body:has(.contents) .contents{top:67px}
@@ -85,10 +105,10 @@ html:has(.contents){scroll-padding-top:134px}
  .reading :is(.signature,.tools){scale:.95}
  body:has(.contents) .contents{top:59px}
  #dock{bottom:calc(12px + env(safe-area-inset-bottom))}
- .rail{gap:0;padding:4px;scale:.95}
- .rail>*{width:min(12.6vw,44px)}
- .rail>:first-child .tip{left:93%}
- .rail>:last-child .tip{left:10%}
+ .rail{gap:0;padding:4px;--slot:44px}
+ .rail>*{width:min(var(--slot),calc((100vw - 44px)/7))}
+ #dock:not(.peek,:has(:focus-visible)) .rail>*{width:min(44px,calc((100vw - 58px)/7))}
+ .rail>:nth-child(3) .tip{scale:.93 1}
 }
 @media(max-height:440px){#dock{bottom:6px}#picker{max-height:calc(100svh - 97px)}}
 
@@ -295,6 +315,37 @@ h1{font-size:clamp(2.85rem,11vw,4.8rem)}
 @media(max-width:380px){
 .opening-text h1{font-size:3.57rem}.social a{width:39px}.opening-links{gap:8px}
 .tools .solid{padding:9px 11px}
+}
+#air-pointer{display:none}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+ html.custom-pointer:not(:has(dialog[open])) :where(body,body *){cursor:none!important}
+ html.custom-pointer:not(:has(dialog[open])) #air-pointer{
+  display:block;position:fixed;left:0;top:0;z-index:999;pointer-events:none;
+  width:0;height:0;will-change:transform;
+ }
+ #air-pointer .glider{
+  position:absolute;width:24px;left:-1.6px;top:-1.6px;transform-origin:1.6px 1.6px;
+  filter:drop-shadow(0 2px 2px #0b20443d);scale:0;opacity:0;
+  transition:scale .22s cubic-bezier(.22,.85,.26,1.18),rotate .18s ease-out,opacity .12s;
+ }
+ #air-pointer[data-mode=default] .glider{opacity:1;scale:.86}
+ #air-pointer[data-mode=flight] .glider{opacity:1;scale:1.14}
+ #air-pointer .badge,#air-pointer .ping{
+  position:absolute;inset:-23px;width:46px;height:46px;border-radius:50%;
+ }
+ #air-pointer .badge{
+  display:grid;place-items:center;opacity:1;color:white;background:#112843;
+  border:1px solid #ffffffb8;box-shadow:0 3px 13px #091f4738;
+  transition:scale .26s cubic-bezier(.17,.85,.29,1.18),opacity .16s,background-color .18s;
+ }
+ #air-pointer .ping{opacity:0;border:1.5px solid #5797e9;box-shadow:0 0 0 1px #ffffff91}
+ #air-pointer:is([data-mode=default],[data-mode=flight]) .badge{scale:.05;opacity:0}
+ #air-pointer[data-mode=link] .badge{scale:.26;background:#285c98;border:6px solid white;box-shadow:0 0 0 11px #478ce436,0 0 8px #0b204440}
+ #air-pointer .badge svg{width:21px;transition:transform .16s}
+ #air-pointer .badge path{opacity:0;transform:rotate(-38deg) scale(.45);transform-origin:center;transition:opacity .14s,transform .32s cubic-bezier(.24,.9,.3,1.24)}
+ #air-pointer[data-mode=open] .open,#air-pointer[data-mode=inspect] .inspect,
+ #air-pointer[data-mode=save] .save,#air-pointer[data-mode=send] .send{opacity:1;transform:none}
+ #air-pointer.down :is(.glider,.badge){transform:scale(.8);transition:transform .09s}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#hero-fog{display:none}}
 
