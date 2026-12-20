@@ -83,3 +83,26 @@
  .plot figcaption{font-size:.84rem}
  .arm .contents .frame{gap:18px;font-size:.85rem}
 }
+
+.arm-stage{container-type:inline-size}
+.arm-tools{display:flex;gap:4px;margin-right:auto}
+.arm-stage .arm-tools button{display:grid;place-items:center;padding:0;font:400 21px/1 system-ui}
+.arm-stage button:disabled{opacity:.45}
+.arm-stage .arm-hint{margin-inline:auto}
+.arm-stage .arm-previous{position:absolute;pointer-events:none;left:0;aspect-ratio:auto}
+.arm-stage.is-full{position:fixed;inset:0;z-index:99999;width:100%;height:100dvh;border-radius:0;display:flex;flex-direction:column;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.arm-stage.is-full #arm-model{flex:1;min-height:0;height:0;aspect-ratio:auto;touch-action:none}
+.arm-stage.is-full :is(.view-tabs,figcaption,#field-key){flex-shrink:0}
+html:has(.arm-stage.is-full),body:has(.arm-stage.is-full){overflow:hidden}
+@container (max-width:485px){.arm-stage .arm-hint{display:none}}
+@container (max-width:365px){
+ .arm-stage figcaption:not([hidden]){gap:3px;margin-inline:7px}
+ .arm-stage figcaption button{min-width:33px;padding-inline:7px;font-size:12px}
+ .arm-stage .arm-tools{gap:2px}
+ .arm-stage .arm-tools button{font-size:19px}
+}
+@media(max-height:500px){
+ .arm-stage.is-full .view-tabs{margin-top:4px}
+ .arm-stage.is-full figcaption{padding-block:4px}
+ .arm-stage.is-full #field-key{min-height:26px}
+}
