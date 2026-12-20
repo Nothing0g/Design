@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bike Suspension Arm — Shubham Kumar</title><link rel="icon" href="sk.svg">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('air-theme')||'light'}catch{}</script>
+<meta name="description" content="A three-bore suspension arm concept, two ANSYS meshes and a topology study. Explore the 3D model, loading assumptions and simulation results.">
+<link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="art/italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/lenis.css"><link rel="stylesheet" href="portfolio.css?v=arm1"><script defer src="vendor/gsap.min.js"></script><script defer src="vendor/Flip.min.js"></script><script defer src="vendor/ScrollTrigger.min.js"></script><script defer src="vendor/SplitText.min.js"></script><script defer src="vendor/lenis.min.js"></script><script defer src="catalog.js?v=arm1"></script><script defer src="portfolio.js?v=arm1"></script><link rel="stylesheet" href="assets/arm/study.css">
+<script defer src="vendor/three.min.js"></script>
+<script defer src="assets/arm/surface.js"></script>
+<script defer src="assets/arm/model.js"></script>
+<script defer src="assets/arm/study.js"></script></head><body class="arm"><a class="skip" href="#content">Skip to content</a><div id="progress"></div><header id="mast"><div class="wide bar"><a class="signature" aria-label="Shubham Kumar home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="75" height="53" viewBox="0 0 94 60" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6"><path d="M42 17C69 -8 2 17 12 26C18 32 47 32 31 43C18 52 -2 52 7 45C17 38 55 33 70 30M63 8Q49 28 38 52M87 8Q70 24 48 32Q60 33 66 43T89 47"/></svg></a><nav id="links"><a href="index.html#projects">Projects</a><a href="index.html#experience">Experience</a><a href="index.html#about">About</a><a href="resume.html">Résumé</a></nav><div class="tools"><button id="find" aria-label="Search portfolio" title="Search (Ctrl or Cmd + K)"><svg aria-hidden="true" class="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg></button><button id="theme" aria-label="Toggle theme"><svg aria-hidden="true" class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg><svg aria-hidden="true" class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><a class="solid" href="#contact">Get in touch</a><button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" class="menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20M2 16h20"/></svg><svg aria-hidden="true" class="close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div></div></header>
+<nav id="dock" aria-label="Quick navigation" inert><div class="rail"><a href="#content" aria-label="Back to top"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></svg></a><button id="browse" aria-label="Projects" aria-expanded="false" aria-controls="picker"><svg aria-hidden="true" class="grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><a href="index.html#experience" aria-label="Experience"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="7" width="19" height="14" rx="2.5"/><path d="M8 7V4.5Q8 3 9.5 3h5Q16 3 16 4.5V7M3 12q9 4 18 0M12 13v3"/></svg></a><a href="index.html#about" aria-label="About"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="7.5" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></a><a href="resume.html" aria-label="Résumé"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H5V3zM14 3v6h5M9 13h6M9 17h4"/></svg></a><a href="#contact" aria-label="Contact"><svg aria-hidden="true" class="mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg></a><button id="dock-search" aria-label="Search"><svg aria-hidden="true" class="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg></button></div><div id="picker" hidden data-lenis-prevent><a href="projects.html">All projects</a></div></nav><main id="content">
+<header class="frame opening" id="top">
+ <div class="arm-intro">
+  <div>
+   <div class="notation"><a href="projects.html">Projects</a> &nbsp;/&nbsp; Structural analysis</div>
+   <h1>Bike suspension <em>arm.</em></h1>
+   <p class="hero-summary">Where can a suspension arm lose weight and still resist bending? I revisited my earlier bike project to explore the load path between the mounting points.</p>
+   <div class="hero-actions"><a class="btn btn-primary" href="#results">Compare results</a><a class="btn btn-secondary" href="#topology">See the density map</a></div>
+   <div class="hero-meta"><span>SpaceClaim</span><span>ANSYS Workbench 2026 R1</span></div>
+  </div>
+  <figure class="arm-stage">
+   <img src="assets/arm/arm.png" width="1200" height="800" alt="Three-bore suspension arm with a tapered web and filleted bosses">
+   <canvas hidden id="arm-model" tabindex="0" role="img" aria-label="Suspension arm model. Drag or use arrow keys to rotate. Home resets the view."></canvas>
+   <figcaption hidden><span>Drag to rotate</span><button type="button" id="mesh" aria-pressed="false">Mesh</button><button type="button" id="reset" aria-label="Reset view" title="Reset view"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3.6 10a8.5 8.5 0 1 1 1.5 7"/></svg></button></figcaption>
+  </figure>
+ </div>
+ <aside class="snapshot" aria-label="Results at 3.5 mm mesh size">
+  <div class="snapshot-row"><span class="snapshot-value">1,000 N</span><span class="snapshot-name">Assumed bearing load</span></div>
+  <div class="snapshot-row"><span class="snapshot-value">65.735 MPa</span><span class="snapshot-name">Peak von Mises stress</span></div>
+  <div class="snapshot-row"><span class="snapshot-value">0.40893 mm</span><span class="snapshot-name">Maximum deformation</span></div>
+  <div class="snapshot-row"><span class="snapshot-value">80%</span><span class="snapshot-name">Retained mass target</span></div>
+ </aside>
+</header>
+<aside class="contents" aria-label="Case study sections"><div class="frame"><a href="#concept">Concept</a><a href="#setup">Setup</a><a href="#results">Results</a><a href="#topology">Topology</a><a href="#next">Next steps</a></div></aside>
+<section class="chapter" id="concept"><div class="frame">
+ <div class="section-label"><h2>Concept</h2></div>
+ <div class="chapter-body">
+  <h2 class="section-title">How much of the web <span>needs to stay?</span></h2>
+  <p>My earlier suspension arm project had a weight-reduction target of 18–30%. For this follow-up I wanted to see where the arm bends, where stress concentrates and which regions might be worth cutting back.</p>
+  <p>The original CAD and load specification were unavailable. This study uses a separate SpaceClaim concept with assumed dimensions, material and loading. A flat, faceted web connects three raised bosses. The fillets soften the transition from each boss into the web.</p>
+  <dl class="spec">
+   <div><dt>Overall length</dt><dd>Approx. 250 mm</dd></div>
+   <div><dt>Web thickness</dt><dd>12 mm</dd></div>
+   <div><dt>Two end bores</dt><dd>Ø16 mm in Ø30 mm bosses</dd></div>
+   <div><dt>Upper bore</dt><dd>Ø12 mm in a Ø20 mm boss</dd></div>
+   <div><dt>Boss height</dt><dd>4 mm above the web</dd></div>
+   <div><dt>Root fillets</dt><dd>2 mm radius</dd></div>
+  </dl>
+  <p>The interactive model at the top shows the surface of the 3.5 mm finite element mesh before optimisation. Switch on <strong>Mesh</strong> to see how the elements follow each bore.</p>
+ </div>
+</div></section>
+<section class="chapter" id="setup"><div class="frame">
+ <div class="section-label"><h2>Setup</h2></div>
+ <div class="chapter-body">
+  <h2 class="section-title">One fixed bore. <span>One bearing load.</span></h2>
+  <p>In ANSYS Static Structural, the cylindrical face of the left end bore is fixed. A 1,000 N bearing load acts on the right end bore in the global +Z direction. The upper bore carries no load in this case.</p>
+  <p>The support is deliberately simple. It restrains motion around the whole bore, so the local stress there depends on how the joint is represented. A real pin and its contact surfaces could distribute the force differently.</p>
+  <h3>Material assumptions</h3>
+  <p>The model uses the generic Aluminum Alloy entry in ANSYS General Materials. These library values describe the simulation material. The grade of a physical arm would need separate confirmation.</p>
+  <dl class="spec">
+   <div><dt>Density</dt><dd>2,770 kg/m³</dd></div>
+   <div><dt>Young’s modulus</dt><dd>71 GPa</dd></div>
+   <div><dt>Poisson’s ratio</dt><dd>0.33</dd></div>
+   <div><dt>Tensile yield strength</dt><dd>280 MPa</dd></div>
+  </dl>
+ </div>
+</div></section>
+<section class="chapter" id="results"><div class="frame">
+ <div class="section-label"><h2>Results</h2></div>
+ <div class="chapter-body">
+  <h2 class="section-title">The largest movement and the highest stress <span>occur at opposite ends.</span></h2>
+  <p>The arm moves most at the loaded end. The stress peaks beside the fixed bore, where the web meets the support. Compare the two quantities below, then change the mesh size to see how each responds to refinement.</p>
+  <div class="plot-controls">
+   <div role="group" aria-label="Result type"><button data-result="stress" aria-pressed="true">Stress</button><button data-result="deformation" aria-pressed="false">Deformation</button></div>
+   <div role="group" aria-label="Global element size"><button data-size="baseline" aria-pressed="false">5 mm</button><button data-size="refined" aria-pressed="true">3.5 mm</button></div>
+  </div>
+  <figure class="plot">
+   <a id="plot-file" href="assets/arm/refined-stress.png" target="_blank" rel="noopener" aria-label="Open selected plot at full resolution in a new tab"><img id="plot-image" width="1302" height="466" src="assets/arm/refined-stress.png" alt="Stress peak beside the fixed bore, 3.5 mm mesh"></a>
+   <figcaption><span id="plot-legend" aria-live="polite">3.5 mm mesh · Peak stress 65.735 MPa · Legend in Pa</span><a class="more" id="plot-link" href="assets/arm/refined-stress.png" target="_blank" rel="noopener">Full size ↗</a></figcaption>
+  </figure>
+  <h3>Mesh sensitivity</h3>
+  <table><caption>Static structural results under the same 1,000 N load</caption>
+   <thead><tr><th scope="col">Global element size</th><th scope="col">5 mm</th><th scope="col">3.5 mm</th></tr></thead>
+   <tbody>
+    <tr><th scope="row">Nodes</th><td>6,453</td><td>10,724</td></tr>
+    <tr><th scope="row">Elements</th><td>3,350</td><td>5,690</td></tr>
+    <tr><th scope="row">Peak averaged von Mises stress (MPa)</th><td>64.735</td><td>65.735</td></tr>
+    <tr><th scope="row">Maximum total deformation (mm)</th><td>0.40898</td><td>0.40893</td></tr>
+   </tbody>
+  </table>
+  <p>Reducing the global element size from 5 mm to 3.5 mm changed the displacement by just −0.012%, while peak stress increased by 1.55%. The contours exaggerate displacement to make the bending visible.</p>
+  <p>For me, the useful distinction is between the response of the whole arm and the local stress at the fixture. The displacement barely changes across these two runs. I’d refine the mesh around the fixed bore and check the joint model before relying on that peak. Two mesh sizes alone cannot establish convergence.</p>
+ </div>
+</div></section>
+<section class="chapter" id="topology"><div class="frame">
+ <div class="section-label"><h2>Topology</h2></div>
+ <div class="chapter-body">
+  <h2 class="section-title">Keep the interfaces. <span>Explore the web.</span></h2>
+  <p>The topology study takes the static solution as its starting point. The objective is to minimise compliance, which favours a stiffer arm under the same load. The mass constraint allows 80% of the starting mass in the optimisation region to remain.</p>
+  <p>The three bore faces and a 10 mm neighbourhood in every direction around them were excluded from optimisation. The solver had no manufacturing constraints.</p>
+  <figure class="plot">
+   <a href="assets/arm/density.png" target="_blank" rel="noopener"><img loading="lazy" src="assets/arm/density.png" width="1302" height="466" alt="ANSYS topology density at iteration eight, showing a potential opening through the middle of the web"></a>
+   <figcaption><span>Topology density · Iteration 8</span><a class="more" href="assets/arm/density.png" target="_blank" rel="noopener">Full size ↗</a></figcaption>
+  </figure>
+  <p>The opening in the middle of the web is the first area I’d investigate. Much of the surrounding material is in the intermediate density range, so I’d use the map to sketch a pocket with smooth transitions and then check that new shape under load.</p>
+  <dl class="spec">
+   <div><dt>Solver status</dt><dd>Feasible solution found</dd></div>
+   <div><dt>Iterations</dt><dd>8 of 500 allowed</dd></div>
+   <div><dt>Objective value</dt><dd>0.437711</dd></div>
+   <div><dt>Mass constraint</dt><dd>0.326487 ≤ 0.326814</dd></div>
+  </dl>
+  <small>The solver log gives no units for the objective or mass constraint.</small>
+  <p>The 20% removal target applies only to the optimisation region. The density map gives a design direction. A finished part would have to be rebuilt and weighed to establish the actual saving.</p>
+ </div>
+</div></section>
+<section class="chapter" id="next"><div class="frame">
+ <div class="section-label"><h2>Next steps</h2></div>
+ <div class="chapter-body">
+  <h2 class="section-title">What I’d check <span>before cutting metal.</span></h2>
+  <p>This concept covers one assumed static case. The original bike’s rated loads and duty cycle remain unknown, and the proposed material removal has yet to be modelled, reanalysed or physically tested.</p>
+  <div class="panel"><h3>Measure the actual assembly</h3><p>Confirm the arm dimensions, alloy grade, pin contacts and loads at all three connections. Identify which load combinations govern the design.</p></div>
+  <div class="panel"><h3>Rebuild and compare</h3><p>Check element quality and local convergence at the support. Reconstruct a manufacturable CAD model from the density map, measure its mass and compare stiffness, displacement and stress against the baseline for each load case.</p></div>
+  <div class="panel"><h3>Check durability</h3><p>Assess fatigue across the duty cycle and compare predicted strains and deflections with physical tests. The component would need engineering review and validation before vehicle use.</p></div>
+  <a class="btn btn-primary" href="projects.html">All projects</a>
+ </div>
+</div></section>
+</main>
+<footer id="contact"><div class="frame"><h2>Get in <em>touch</em></h2><div class="address"><a class="email" href="mailto:shubham1sure@gmail.com">shubham1sure@gmail.com</a><button id="copy" aria-label="Copy email address"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/></svg></button></div><div id="notice" role="status"></div><div class="bottom"><a href="https://www.linkedin.com/in/shubham-kumar-diff/">LinkedIn</a><a href="https://github.com/Nothing0g">GitHub</a><a href="resume.html">Résumé</a><a href="#content">Back to top</a></div></div></footer>
+<div id="preview" aria-hidden="true"><img alt=""></div>
+<dialog id="lookup" aria-label="Search portfolio"><div class="dialog-tools"><svg aria-hidden="true" class="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></svg><input type="search" autofocus aria-label="Search portfolio" placeholder="Search portfolio"><button aria-label="Close search">×</button></div><div class="results" data-lenis-prevent></div></dialog>
+<dialog id="viewer" aria-label="Project and certificate preview"><div class="dialog-tools"><span></span><a target="_blank" rel="noopener">Open PDF</a><button aria-label="Close" autofocus>×</button></div><div class="sheet" tabindex="0" data-lenis-prevent></div></dialog></body></html>

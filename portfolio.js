@@ -34,29 +34,35 @@ const tabs=all('.contents a').map(a=>[a,document.getElementById(a.hash.slice(1))
 const sections=homePage?['hero','projects','experience','about','contact'].map((id,i)=>[$('#'+id),controls[i===4?5:i]]):[];
 const fades=[$('#links'),$('#find'),menu];
 let reading,shown,activeLink;
-for(const b of controls){
- const tip=document.createElement('span');tip.className='tip';tip.setAttribute('aria-hidden','true');
- tip.textContent=b===controls[0]?'Top':b.getAttribute('aria-label');b.append(tip);
+const tip=document.createElement('span');
+tip.id='dock-tip';tip.hidden=true;tip.setAttribute('aria-hidden','true');
+document.body.append(tip);
+let tipWidth=0,tipHeight=0;
+function clearTip(){tip.hidden=true}
+function followIcon(e){
+ const button=e.target.closest('a,button');
+ if(!button||e.pointerType!=='mouse')return clearTip();
+ const name=button.getAttribute('aria-label');
+ if(tip.hidden||name!==tip.textContent){
+  tip.textContent=name;tip.hidden=false;
+  tipWidth=tip.offsetWidth;tipHeight=tip.offsetHeight;
+  if(!reduced.matches)tip.animate([{opacity:.45,translate:'0 3px'},{opacity:1,translate:'0 0'}],{duration:125});
+ }
+ const x=e.clientX+tipWidth+24<root.clientWidth?e.clientX+15:e.clientX-15-tipWidth;
+ const y=Math.min(e.clientY+12,innerHeight-tipHeight-6);
+ tip.style.transform='translate3d('+Math.max(6,x)+'px,'+y+'px,0)';
 }
-// Remember the dock size across in-tab navigation, never its labels or menu.
-const pinKey='shubham-air:dock-pinned';
-function restorePin(){
- try{dock.classList.toggle('pinned',sessionStorage.getItem(pinKey)==='1')}catch{}
-}
-restorePin();
-addEventListener('pageshow',restorePin);
-document.addEventListener('click',e=>{
- const pin=dock.contains(e.target);
- if(pin===dock.classList.contains('pinned'))return;
- dock.classList.toggle('pinned',pin);
- try{if(pin)sessionStorage.setItem(pinKey,'1');else sessionStorage.removeItem(pinKey)}catch{}
- queueTravel();
-},true);
+rail.addEventListener('pointermove',followIcon);
+rail.addEventListener('pointerover',followIcon);
+rail.addEventListener('pointerleave',clearTip);
+rail.addEventListener('pointercancel',clearTip);
+addEventListener('pagehide',clearTip);
 
 // Hover controls the temporary preview and the Projects popover.
 let projectDelay;
 function cancelPreview(){clearTimeout(projectDelay)}
 function endPeek(){
+ clearTip();
  cancelPreview();
  if(!dock.classList.contains('peek'))return;
  dock.classList.remove('peek');
@@ -81,7 +87,7 @@ rail.addEventListener('pointerover',e=>{
  if(e.pointerType==='mouse'&&e.target.closest('a,button')&&!browse.contains(e.target))toggle(browse,false);
 });
 dock.addEventListener('pointerleave',endPeek);
-addEventListener('scroll',endPeek,{passive:true});
+addEventListener('pagehide',endPeek);
 addEventListener('blur',endPeek);
 dock.addEventListener('focusout',()=>requestAnimationFrame(()=>{
  if(!dock.contains(document.activeElement))toggle(browse,false);
@@ -108,7 +114,7 @@ function track(){
   toggle(menu,false);
   for(const el of fades)el.inert=reading;
  }
- const visible=!homePage||reading||dock.classList.contains('pinned');
+ const visible=!homePage||reading;
  if(shown!==visible){
   shown=visible;
   if(!visible){toggle(browse,false);endPeek()}
@@ -143,9 +149,10 @@ $('#copy').onclick=async()=>{
 const url=p=>p.caseUrl||'projects.html?project='+p.id;
 const illustrations=['latch','fork','gears','arm','spoiler','bevel','sun'];
 const names=['Battery door latch','Production planning','Gear contact analysis','Suspension arm','Rear car spoiler','Differential gear assembly','Planetary gear system'];
-const cover=i=>'art/'+illustrations[i]+'.jpg';
+const cover=i=>projects[i].id==='bike-suspension'?projects[i].cover:'art/'+illustrations[i]+'.jpg';
 const viewer=$('#viewer'),sheet=$('.sheet'),lookup=$('#lookup'),query=$('#lookup input');
 function show(dialog){
+ clearTip();
  if(!dialog.open)dialog.showModal();
  if(animated())gs.fromTo(dialog,{opacity:0,y:14},{opacity:1,y:0,ease:'power3.out',duration:.32,overwrite:true});
 }
@@ -265,7 +272,7 @@ function setupCursor(){
  }
  function update(target){
   if(!target||!fine.matches||reduced.matches||$('dialog[open]')||
-   target.closest('input,textarea,select,[contenteditable],iframe,object,embed,video'))return hide();
+   target.closest('input,textarea,select,[contenteditable],iframe,object,embed,video,#arm-model'))return hide();
   const link=target.closest('a,button,summary,[role=button]');
   let mode=target.closest('.sky')?'flight':'default';
   if(link){
