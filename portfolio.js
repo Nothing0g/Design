@@ -18,7 +18,7 @@ for(const a of all('#links a')){
  a.innerHTML='<span class="roll">'+label+'</span><span class="roll-shadow" aria-hidden="true">'+label+'</span>';
 }
 const theme=$('#theme'),menu=$('#menu'),dock=$('#dock'),picker=$('#picker'),browse=$('#browse'),mast=$('#mast');
-function syncTheme(){theme.setAttribute('aria-pressed',root.dataset.theme==='dark')}
+function syncTheme(){theme.setAttribute('aria-label',root.dataset.theme==='dark'?'Switch to Day mode':'Switch to Night mode')}
 theme.onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';syncTheme();try{localStorage.setItem('air-theme',root.dataset.theme)}catch{}};
 syncTheme();
 function toggle(menuButton,open){menuButton.setAttribute('aria-expanded',open);if(menuButton===menu){mast.classList.toggle('expanded',open);return}

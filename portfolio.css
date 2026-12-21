@@ -2,7 +2,7 @@
 @font-face{font-family:Instrument;src:url(art/italic.woff2);font-style:italic;font-weight:400;font-display:swap}
 *{box-sizing:border-box}
 :root{--bg:#fff;--ink:#101e31;--sub:#536173;--soft:#f3f6fa;--line:#dce2ea;--link:#285c98;--glass:#ffffffed;--text:#16283e;--nav:88px;scroll-padding:70px 0 125px;color-scheme:light}
-:root[data-theme=dark]{--bg:#151b26;--ink:#f0f4fc;--soft:#1e2838;--sub:#b7c5d9;--text:#e4edff;--line:#354154;--link:#acd4ff;--glass:#202938ed;color-scheme:dark}
+:root[data-theme=dark]{--bg:#070f20;--ink:#f1f6ff;--soft:#142541;--sub:#b3c7e4;--text:#dae8ff;--line:#31445f;--link:#a1d1ff;--glass:#0e1d35f2;color-scheme:dark;--stars:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='680' height='476' fill='%23e0edff'><circle cx='258' cy='349' r='3.2' opacity='.12'/><circle cx='258' cy='349' r='1.17' opacity='0.87'/><circle cx='599' cy='131' r='0.47' opacity='0.91'/><circle cx='348' cy='444' r='0.51' opacity='0.76'/><circle cx='217' cy='317' r='0.47' opacity='0.5'/><circle cx='580' cy='261' r='0.63' opacity='0.78'/><circle cx='360' cy='76' r='0.47' opacity='0.68'/><circle cx='124' cy='29' r='0.59' opacity='0.72'/><circle cx='376' cy='341' r='0.46' opacity='0.37'/><circle cx='603' cy='155' r='3.2' opacity='.12'/><circle cx='603' cy='155' r='1.27' opacity='0.72'/><circle cx='642' cy='349' r='0.46' opacity='0.81'/><circle cx='461' cy='445' r='0.47' opacity='0.8'/><circle cx='97' cy='59' r='0.66' opacity='0.95'/><circle cx='642' cy='343' r='0.98' opacity='0.74'/><circle cx='180' cy='364' r='0.83' opacity='0.93'/><circle cx='112' cy='197' r='0.93' opacity='0.47'/><circle cx='451' cy='280' r='0.46' opacity='0.54'/><circle cx='164' cy='340' r='0.46' opacity='0.39'/><circle cx='666' cy='336' r='0.68' opacity='0.44'/><circle cx='70' cy='301' r='1.0' opacity='0.93'/><circle cx='396' cy='245' r='0.47' opacity='0.94'/><circle cx='282' cy='400' r='0.46' opacity='0.52'/><circle cx='0' cy='169' r='0.51' opacity='0.69'/><circle cx='668' cy='258' r='0.46' opacity='0.79'/><circle cx='109' cy='127' r='0.46' opacity='0.87'/><circle cx='507' cy='45' r='0.46' opacity='0.7'/><circle cx='543' cy='345' r='0.65' opacity='0.84'/><circle cx='190' cy='353' r='0.61' opacity='0.89'/><circle cx='312' cy='338' r='0.53' opacity='0.6'/><circle cx='8' cy='121' r='0.63' opacity='0.54'/><circle cx='63' cy='190' r='0.46' opacity='0.7'/><circle cx='472' cy='246' r='0.5' opacity='0.65'/><circle cx='237' cy='418' r='0.47' opacity='0.95'/><circle cx='523' cy='210' r='0.72' opacity='0.93'/><circle cx='665' cy='84' r='0.46' opacity='0.57'/><circle cx='450' cy='208' r='0.46' opacity='0.87'/><circle cx='435' cy='47' r='0.61' opacity='0.45'/><circle cx='216' cy='63' r='0.46' opacity='0.57'/><circle cx='283' cy='316' r='0.46' opacity='0.66'/><circle cx='441' cy='28' r='0.57' opacity='0.7'/><circle cx='564' cy='96' r='0.47' opacity='0.41'/><circle cx='660' cy='352' r='0.93' opacity='0.64'/><circle cx='356' cy='144' r='0.47' opacity='0.6'/><circle cx='204' cy='462' r='1.05' opacity='0.46'/><circle cx='260' cy='88' r='3.2' opacity='.12'/><circle cx='260' cy='88' r='1.32' opacity='0.81'/><circle cx='273' cy='283' r='0.46' opacity='0.46'/><circle cx='140' cy='135' r='0.46' opacity='0.92'/><circle cx='534' cy='417' r='0.56' opacity='0.39'/><circle cx='173' cy='0' r='0.51' opacity='0.51'/><circle cx='115' cy='22' r='0.48' opacity='0.57'/><circle cx='339' cy='250' r='0.46' opacity='0.7'/><circle cx='553' cy='111' r='0.46' opacity='0.41'/><circle cx='209' cy='124' r='0.66' opacity='0.44'/><circle cx='366' cy='399' r='0.48' opacity='0.59'/><circle cx='75' cy='333' r='0.79' opacity='0.66'/><circle cx='404' cy='19' r='0.46' opacity='0.56'/><circle cx='494' cy='375' r='0.79' opacity='0.47'/><circle cx='434' cy='201' r='0.46' opacity='0.79'/><circle cx='252' cy='358' r='0.48' opacity='0.67'/><circle cx='36' cy='59' r='0.46' opacity='0.67'/><circle cx='144' cy='289' r='0.46' opacity='0.44'/><circle cx='261' cy='371' r='0.87' opacity='0.43'/><circle cx='55' cy='212' r='0.46' opacity='0.63'/><circle cx='551' cy='137' r='0.55' opacity='0.38'/><circle cx='305' cy='79' r='0.5' opacity='0.39'/><circle cx='219' cy='298' r='0.56' opacity='0.71'/><circle cx='113' cy='95' r='3.2' opacity='.12'/><circle cx='113' cy='95' r='1.16' opacity='0.82'/><circle cx='471' cy='201' r='0.72' opacity='0.74'/><circle cx='14' cy='9' r='0.49' opacity='0.79'/><circle cx='252' cy='26' r='0.46' opacity='0.71'/><circle cx='392' cy='391' r='0.89' opacity='0.7'/><circle cx='378' cy='237' r='0.46' opacity='0.78'/><circle cx='480' cy='53' r='0.46' opacity='0.64'/><circle cx='482' cy='134' r='0.63' opacity='0.48'/><circle cx='515' cy='431' r='0.46' opacity='0.5'/><circle cx='318' cy='351' r='0.46' opacity='0.94'/><circle cx='327' cy='38' r='0.54' opacity='0.8'/><circle cx='195' cy='301' r='0.7' opacity='0.66'/><circle cx='472' cy='54' r='0.46' opacity='0.94'/><circle cx='55' cy='448' r='3.2' opacity='.12'/><circle cx='55' cy='448' r='1.23' opacity='0.75'/><circle cx='19' cy='243' r='0.84' opacity='0.62'/><circle cx='248' cy='393' r='0.66' opacity='0.57'/><circle cx='448' cy='429' r='0.49' opacity='0.48'/><circle cx='59' cy='258' r='0.46' opacity='0.49'/><circle cx='5' cy='323' r='0.46' opacity='0.63'/><circle cx='262' cy='73' r='0.46' opacity='0.62'/><circle cx='284' cy='428' r='0.47' opacity='0.7'/><circle cx='482' cy='351' r='1.1' opacity='0.75'/><circle cx='674' cy='225' r='0.46' opacity='0.64'/><circle cx='374' cy='281' r='0.46' opacity='0.78'/><circle cx='206' cy='321' r='0.78' opacity='0.56'/><circle cx='581' cy='401' r='0.91' opacity='0.4'/><circle cx='416' cy='166' r='0.47' opacity='0.92'/><circle cx='641' cy='170' r='0.8' opacity='0.46'/><circle cx='628' cy='276' r='1.04' opacity='0.39'/><circle cx='406' cy='311' r='0.56' opacity='0.92'/><circle cx='116' cy='216' r='0.47' opacity='0.92'/><circle cx='480' cy='454' r='0.82' opacity='0.48'/><circle cx='319' cy='393' r='0.46' opacity='0.41'/><circle cx='270' cy='260' r='3.2' opacity='.12'/><circle cx='270' cy='260' r='1.3' opacity='0.9'/><circle cx='73' cy='60' r='0.9' opacity='0.75'/><circle cx='225' cy='342' r='0.46' opacity='0.6'/><circle cx='204' cy='176' r='0.46' opacity='0.38'/><circle cx='139' cy='201' r='0.65' opacity='0.55'/><circle cx='59' cy='47' r='0.91' opacity='0.54'/><circle cx='361' cy='197' r='0.47' opacity='0.42'/><circle cx='670' cy='396' r='1.1' opacity='0.69'/><circle cx='397' cy='327' r='0.46' opacity='0.94'/><circle cx='316' cy='16' r='0.61' opacity='0.36'/><circle cx='303' cy='309' r='0.46' opacity='0.71'/><circle cx='516' cy='219' r='0.59' opacity='0.78'/><circle cx='663' cy='436' r='0.74' opacity='0.92'/><circle cx='517' cy='468' r='0.47' opacity='0.68'/><circle cx='100' cy='311' r='0.49' opacity='0.44'/><circle cx='422' cy='88' r='0.46' opacity='0.84'/><circle cx='653' cy='437' r='0.47' opacity='0.57'/><circle cx='332' cy='239' r='0.85' opacity='0.8'/><circle cx='536' cy='330' r='0.52' opacity='0.8'/><circle cx='21' cy='464' r='0.62' opacity='0.36'/><circle cx='525' cy='309' r='0.55' opacity='0.73'/><circle cx='42' cy='424' r='0.56' opacity='0.72'/><circle cx='269' cy='29' r='0.46' opacity='0.45'/><circle cx='402' cy='311' r='0.47' opacity='0.88'/><circle cx='391' cy='350' r='0.72' opacity='0.8'/><circle cx='257' cy='103' r='0.84' opacity='0.86'/><circle cx='502' cy='315' r='0.79' opacity='0.77'/><circle cx='484' cy='40' r='0.79' opacity='0.85'/><circle cx='299' cy='158' r='0.53' opacity='0.85'/><circle cx='30' cy='466' r='0.72' opacity='0.6'/><circle cx='480' cy='75' r='0.47' opacity='0.81'/><circle cx='651' cy='386' r='0.46' opacity='0.68'/><circle cx='147' cy='132' r='0.46' opacity='0.45'/><circle cx='170' cy='398' r='0.47' opacity='0.62'/><circle cx='601' cy='146' r='0.92' opacity='0.84'/><circle cx='53' cy='24' r='0.77' opacity='0.78'/><circle cx='321' cy='341' r='0.46' opacity='0.92'/><circle cx='226' cy='354' r='0.46' opacity='0.67'/><circle cx='661' cy='62' r='0.46' opacity='0.66'/><circle cx='124' cy='140' r='0.59' opacity='0.39'/><circle cx='119' cy='345' r='0.46' opacity='0.72'/><circle cx='156' cy='446' r='0.7' opacity='0.96'/><circle cx='496' cy='97' r='0.46' opacity='0.47'/><circle cx='280' cy='5' r='0.46' opacity='0.86'/><circle cx='578' cy='118' r='0.46' opacity='0.51'/><circle cx='576' cy='175' r='0.59' opacity='0.44'/><circle cx='49' cy='424' r='0.49' opacity='0.5'/><circle cx='405' cy='157' r='0.48' opacity='0.84'/><circle cx='337' cy='395' r='3.2' opacity='.12'/><circle cx='337' cy='395' r='1.34' opacity='0.52'/><circle cx='558' cy='297' r='0.56' opacity='0.55'/></svg>")}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Inter,Arial,sans-serif;letter-spacing:-.021em;-webkit-font-smoothing:antialiased}
 button,input,select,a{font:inherit;letter-spacing:inherit;color:inherit;text-decoration:none;background:none;border:none;padding:0}
 a,button,select{cursor:pointer;transition:background-color .22s,scale .13s,color .22s}
@@ -372,3 +372,65 @@ h1{font-size:clamp(2.85rem,11vw,4.8rem)}
 @media(max-width:930px){.roll-shadow{display:none}}
 @media(max-width:450px){.dialog-tools>svg{display:none}}
 @media(min-width:761px) and (max-width:930px){.landscape img{object-position:58% center}.opening-text p{max-width:19em}}
+
+
+/* Night sky. The horizon is strongest on the home page. */
+:root[data-theme=dark] body{
+ background:var(--bg);
+ isolation:isolate;
+}
+[data-theme=dark] body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(#060d2099,#070e20ef),var(--stars),
+ radial-gradient(ellipse at 84% 14%,#36578a,transparent 62%),
+ radial-gradient(ellipse at 15% 88%,#44325e,transparent 57%);
+}
+[data-theme=dark] :is(.index #experience,.index #achievements,.resume #experience,.posha #concepts,.sap-mrp #planning,.arm #setup,.arm #topology){
+ background:linear-gradient(120deg,#1d335755,#172d4945 58%,#342c4c44)
+}
+[data-theme=dark] footer{background:linear-gradient(transparent,#13284a88 70%,#26284499)}
+:root[data-theme=dark] .sky{
+ background:linear-gradient(172deg,#050b1a 4%,#0c1e3d 42%,#244674 69%,#8c7190 84%,var(--bg));
+}
+:root[data-theme=dark] .sky:before{
+ content:"";position:absolute;inset:0;z-index:-3;pointer-events:none;
+ background:var(--stars),radial-gradient(ellipse at 68% 69%,#709ad440,transparent 54%);
+ mask-image:linear-gradient(#0006,#000 19%,#000 54%,transparent 80%)
+}
+:root[data-theme=dark] .sky .landscape{background:transparent}
+:root[data-theme=dark] .sky .scenery{background:none;filter:none}
+[data-theme=dark] .sky .scenery:before{
+ inset:22% auto auto 50%;width:clamp(26px,2.7vw,48px);aspect-ratio:1;border-radius:50%;
+ background:#fff7e5;mask-image:radial-gradient(circle at 72% 29%,transparent 50%,#000 53%);
+}
+[data-theme=dark] .sky .scenery:after,[data-theme=dark] .sky .scenery div{
+ filter:grayscale(1) brightness(.49) sepia(.84) hue-rotate(176deg) saturate(2.1) contrast(1.28);
+ mask-image:linear-gradient(transparent,#000 48%);
+}
+[data-theme=dark] .sky .scenery div{
+ mask-image:linear-gradient(transparent 70%,#000 84%),linear-gradient(90deg,#000,transparent 53%);
+ mask-composite:intersect;
+}
+:root[data-theme=dark] .sky:after{
+ background:linear-gradient(180deg,transparent 66%,#0a173747 79%,var(--bg)),linear-gradient(90deg,#03091985,transparent 68%)
+}
+[data-theme=dark] #hero-fog.live{mix-blend-mode:screen;opacity:.28}
+[data-theme=dark] .sky .landscape>img{filter:brightness(.5) saturate(1.4);mask-image:linear-gradient(transparent,#000 38%)}
+[data-theme=dark] .sky .opening-text p{color:#c5d6ed}
+:root[data-theme=dark] .arm-stage[data-project=rear-spoiler]{
+ background:radial-gradient(ellipse at 50% 64%,#365477,#162945 61%,#0b162b);
+ --ink:#f1f6ff;--bg:#071124;--glass:#0a172be0;--link:#b6d8ff;--soft:#1b3050;color:var(--ink)
+}
+[data-theme=dark] [data-project=rear-spoiler] .view-tabs button:not([aria-pressed=true]){background:var(--glass)}
+#theme{position:relative}
+#theme:after{
+ content:attr(aria-label);position:absolute;top:100%;padding:5px 10px;background:var(--ink);color:var(--bg);
+ white-space:nowrap;font-size:13px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .18s
+}
+#theme:focus-visible:after{opacity:1}
+@media(hover:hover){#theme:hover:after{opacity:1}}
+@media(max-width:760px){
+ [data-theme=dark] .sky .scenery:before{inset:11% auto auto 19%;width:20px}
+ :root[data-theme=dark] .sky:after{background:linear-gradient(transparent 78%,var(--bg)),linear-gradient(115deg,#03091970,transparent)}
+}
+
