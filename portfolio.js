@@ -118,7 +118,7 @@ dock.addEventListener('pointerleave',endPeek);
 addEventListener('pagehide',endPeek);
 addEventListener('blur',endPeek);
 dock.addEventListener('focusout',()=>requestAnimationFrame(()=>{
- if(!dock.contains(document.activeElement))toggle(browse,false);
+ if(!dock.contains(document.activeElement)){toggle(browse,false);queueTravel()}
 }));
 dock.addEventListener('keydown',e=>{
  const idx=controls.indexOf(e.target);
@@ -134,6 +134,61 @@ dock.addEventListener('keydown',e=>{
   items[next].focus();
  }
 });
+const strip=$('.contents .frame'),bar=strip?.parentElement;
+let centerTab=()=>{};
+if(strip){
+ const arrow=(direction,label,symbol)=>{
+  const button=document.createElement('button');
+  button.type='button';button.setAttribute('aria-label',label);button.textContent=symbol;
+  button.onclick=()=>strip.scrollBy({left:direction*strip.clientWidth*.76,behavior:reduced.matches?'instant':'smooth'});
+  return button;
+ };
+ const prev=arrow(-1,'Show previous sections','‹'),next=arrow(1,'Show more sections','›');
+ bar.prepend(prev);bar.append(next);
+ function edges(){
+  prev.disabled=strip.scrollLeft<1;
+  next.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;
+ }
+ centerTab=a=>{
+  if(!a||!bar.classList.contains('overflowing'))return;
+  strip.scrollTo({left:a.offsetLeft+(a.offsetWidth-strip.clientWidth)/2,behavior:reduced.matches?'instant':'smooth'});
+ };
+ function fit(){
+  bar.classList.remove('overflowing');
+  const overflow=strip.scrollWidth>strip.clientWidth+1;
+  bar.classList.toggle('overflowing',overflow);
+  prev.hidden=next.hidden=!overflow;
+  edges();centerTab(strip.querySelector('[aria-current]'));
+ }
+ strip.addEventListener('scroll',edges,{passive:true});
+ strip.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))centerTab(e.target)});
+ new ResizeObserver(fit).observe(bar);
+ document.fonts.ready.then(fit);fit();
+}
+const report=$('.pdf-frame'),stage=$('.arm-stage');
+let lastTravel=scrollY,lowered=false;
+function readingSpace(y,screen){
+ // Avoid the embedded viewer and hide the rail on downward reading passes.
+ const crosses=el=>{
+  if(!el)return false;
+  const r=el.getBoundingClientRect();
+  return r.top<screen-8&&r.bottom>screen-98;
+ };
+ const blocked=crosses(report)||crosses(stage);
+ if(y<lastTravel-5||y<60||y+screen>=root.scrollHeight-25){
+  lowered=false;lastTravel=y;
+ }else if(y>lastTravel+8){
+  lowered=!!document.elementFromPoint(innerWidth*.56,Math.max(0,screen-102))?.closest('.chapter,.gallery,.abstract,.opening');
+  lastTravel=y;
+ }
+ root.classList.toggle('reading-copy',lowered&&!blocked);
+ return blocked;
+}
+addEventListener('pointermove',e=>{
+ if(lowered&&e.pointerType==='mouse'&&e.clientY>innerHeight-24){
+  lowered=false;root.classList.remove('reading-copy');
+ }
+},{passive:true});
 function track(){
  const y=scrollY,screen=innerHeight,next=y>(reading?22:58);
  if(next!==reading){
@@ -142,7 +197,8 @@ function track(){
   toggle(menu,false);
   for(const el of fades)el.inert=reading;
  }
- const visible=!homePage||reading;
+ const blocked=readingSpace(y,screen);
+ const visible=(!homePage||reading)&&(!blocked||dock.matches(':has(:focus-visible)'));
  if(shown!==visible){
   shown=visible;
   if(!visible){toggle(browse,false);endPeek()}
@@ -153,7 +209,7 @@ function track(){
  $('#progress').style.transform='scaleX('+Math.min(1,Math.max(0,y/Math.max(1,root.scrollHeight-screen)))+')';
  for(const [a,b] of tabs){
   const r=b.getBoundingClientRect(),active=r.top<screen*.4&&r.bottom>screen*.4;
-  if(active&&!a.hasAttribute('aria-current'))a.setAttribute('aria-current','location');
+  if(active&&!a.hasAttribute('aria-current')){a.setAttribute('aria-current','location');centerTab(a)}
   if(!active)a.removeAttribute('aria-current');
  }
  let current=homePage?controls[0]:document.body.classList.contains('resume')?controls[4]:browse;
@@ -270,7 +326,7 @@ if(gallery){
  const filterCount=library&&resultCount(input);
  const nodes=projects.map((p,i)=>{
   const a=document.createElement('a');a.href=url(p);a.className='entry';
-  a.innerHTML='<div class="picture"><img loading="lazy" src="'+cover(i)+'" alt=""></div><div class="caption"><small>'+p.category+'</small><h3>'+(library?p.title:names[i])+'</h3>'+(library?'<p>'+p.summary+'</p>':'')+'</div>';
+  a.innerHTML='<div class="picture"><img loading="lazy" src="'+cover(i)+'" alt=""></div><div class="caption"><small>'+p.category+' <span class=format-label>'+(p.caseUrl?'Case study':'Brief summary')+'</span></small><h3>'+(library?p.title:names[i])+'</h3>'+(library?'<p>'+p.summary+'</p>':'')+'</div>';
   const image=a.querySelector('img');
   if(!image.complete){
    const picture=image.parentElement;
