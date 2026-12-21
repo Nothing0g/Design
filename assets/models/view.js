@@ -3,50 +3,72 @@ const T=THREE,q=s=>document.querySelector(s),stage=q('#viewer-3d'),canvas=q('#ar
 const id=stage.dataset.project,car=id==='rear-spoiler',planet=id==='planetary',V=T.Vector3;
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true}),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,40000);
 camera.up.set(0,0,1);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(car?Math.max(1.5,devicePixelRatio):devicePixelRatio,2));
 scene.add(new T.HemisphereLight(0xfafcff,0x738199,.78));
 for(const [x,y,z,v] of [[4,-4,8,.8],[-2,5,3,.56],[1,0,-3,.25]]){
  const light=new T.DirectionalLight(0xffffff,v);light.position.set(x,y,z);scene.add(light);
 }
-function finish(g,i,wing){
- const body=i===19||i===30,tyre=[0,3,39,40].includes(i),tail=[11,29].includes(i),rim=[1,2,31,36].includes(i);
- const type=wing?2:body?0:tyre?3:tail?4:rim?5:[14,21].includes(i)?0:[8,9,23,37].includes(i)?6:5;
- const geo=body?g.toNonIndexed():g;
- const attr=geo.attributes.position,kind=new Float32Array(attr.count).fill(type);
- if(body){
-  const glass=new Set(glassFaces[i]);
-  for(let j=0;j<attr.count;j+=3){
-   const avg=fn=>(fn.call(attr,j)+fn.call(attr,j+1)+fn.call(attr,j+2))/3;
-   const x=avg(attr.getX),y=Math.abs(avg(attr.getY)),z=avg(attr.getZ);
-   const trim=z<204||x>4400&&z<405||x<170&&z<604||x<370&&z<376||x>1350&&x<1620&&z>420&&z<645&&y>916;
-   if(glass.has(j/3)||trim)kind.fill(trim?3:1,j,j+3)
-  }
+// CAD exports have long triangles and a planar closing face at the centre seam.
+// Weight by corner angle so large triangles don't flatten adjacent fillets.
+function smoothPanels(g, body) {
+ const index=g.index.array, points=g.attributes.position;
+ const flat=g.toNonIndexed();
+ flat.computeVertexNormals();
+ const normals=flat.attributes.normal, source=normals.array.slice();
+ const first=new Int32Array(points.count).fill(-1),next=new Int32Array(index.length);
+ const weight=new Float32Array(index.length);
+ const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+ for(let j=0;j<index.length;j++){
+  const p=index[j],face=j-j%3;
+  a.fromBufferAttribute(points,p);
+  b.fromBufferAttribute(points,index[face+(j+1)%3]).sub(a);
+  c.fromBufferAttribute(points,index[face+(j+2)%3]).sub(a);
+  weight[j]=b.angleTo(c);
+  next[j]=first[p];first[p]=j;
  }
+ for(let j=0;j<index.length;j++){
+  const p=index[j],seam=body&&Math.abs(points.getY(p))<.35;
+  a.fromArray(source,3*j);c.set(0,0,0);
+  for(let k=first[p];k!==-1;k=next[k]){
+   b.fromArray(source,3*k);
+   if(a.dot(b)>.69)c.addScaledVector(b,weight[k]);
+  }
+  if(seam&&Math.abs(a.y)<.9)c.y=0;
+  c.normalize();normals.setXYZ(j,c.x,c.y,c.z);
+ }
+ return flat
+}
+function finish(g,i,wing){
+ const body=i===19||i===30,tyre=[0,3,39,40].includes(i),rim=[1,2,31,36].includes(i);
+ const geo=smoothPanels(g,body);
+ const kind=new Float32Array(geo.attributes.position.count).fill(wing?2:body?0:tyre?3:rim?4:[11,12,29,32,15,33].includes(i)?1:0);
+ if(body)for(const face of glassFaces[i])kind.fill(1,face*3,face*3+3);
  geo.setAttribute('finish',new T.BufferAttribute(kind,1));
- const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{opacity:{value:1}},vertexShader:`
-  attribute float finish;varying float f;varying vec3 N;varying vec3 pos;
-  void main(){f=finish;N=normalMatrix*normal;pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{opacity:{value:1},span:{value:742}},vertexShader:`
+  attribute float finish;
+  varying float f,height,lateral;
+  varying vec3 N;
+  void main(){
+   lateral=position.y;f=finish;N=normalMatrix*normal;height=position.z;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }`,
  fragmentShader:`
- varying float f;varying vec3 N;varying vec3 pos;uniform float opacity;
- float band(float a,float b,float v){return smoothstep(a-.045,a+.045,v)*(1.-smoothstep(b-.045,b+.045,v));}
+ varying float f,height,lateral;varying vec3 N;uniform float opacity,span;
  void main(){
+  if(f>1.5&&f<2.5&&abs(lateral)>span)discard;
   vec3 n=normalize(N);if(n.z<0.)n=-n;
-  vec3 r=reflect(vec3(0.,0.,-1.),n);
-  float edge=pow(1.-abs(n.z),3.);
-  float diffuse=.29+.43*max(dot(n,normalize(vec3(-.4,.8,.4))),0.)+.24*max(n.y,0.)+.13*n.z;
-  float h=r.y+.14*r.x+.000055*(pos.x-2200.);
-  float sky=smoothstep(-.25,.6,h);
-  float spec=band(.38,.68,h)*.35+band(.77,.84,h)*.42+band(-.22,-.14,h)*.16+pow(abs(r.x),16.)*.38;
-  vec3 shine=vec3(.91,.95,1.);
-  vec3 c=vec3(1.,.68,.035)*diffuse+vec3(.15,.06,.0)*sky;
-  float gloss=.76;
-  if(f>.5){c=mix(vec3(.017,.025,.035),vec3(.165,.214,.26),sky);gloss=.35;}
-  if(f>1.5){c=vec3(.10,.115,.13)*diffuse;gloss=.69;}
-  if(f>2.5){c=vec3(.115,.12,.128)*diffuse;gloss=.07;}
-  if(f>3.5){c=vec3(.69,.015,.026)*diffuse+vec3(.17,0.,0.);gloss=.52;}
-  if(f>4.5){c=vec3(.44,.46,.49)*diffuse;gloss=.95;}
-  if(f>5.5){c=vec3(.88,.16,.055)*diffuse;gloss=.21;}
-  gl_FragColor=vec4(c+shine*gloss*(spec+edge*.45),opacity);
+  float key=dot(n,normalize(vec3(-.42,.82,.5)))*.5+.5;
+  float rim=pow(max(0.,1.-n.z),3.);
+  float sky=smoothstep(-.9,.88,n.y);
+  float soft=pow(max(0.,dot(n,normalize(vec3(.32,.6,.86)))),6.);
+  float light=.59+.25*key+.13*sky+.055*soft+.06*rim;
+  vec3 c=vec3(.829,.863,.91)*light;
+  if(f>.5)c=mix(vec3(.265,.309,.365),vec3(.62,.68,.74),sky)+.07*soft+.035*rim;
+  if(f>1.5)c=vec3(.29,.062,.018)+vec3(.65,.252,.039)*key+vec3(.08,.145,.095)*sky+.14*soft+.07*rim;
+  if(f>2.5)c=vec3(.28,.31,.35)*light;
+  if(f>3.5)c=vec3(.75,.79,.84)*light;
+  c*=.82+.18*smoothstep(-40.,520.,height);
+  gl_FragColor=vec4(c,opacity);
  }`});
  return new T.Mesh(geo,material)
 }
@@ -61,8 +83,8 @@ for(const file of car?['AMG','SPOILER']:planet?['Planetary']:['Car']){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(xyz,3));g.setIndex(new T.BufferAttribute(new Uint16Array(buf,j,count),1));j+=2*count;
   if(wing){g.rotateZ(Math.PI/2);g.translate(4395,-733,1045)}
   if(planet)g.translate(-pivot[i][0],-pivot[i][1],0);
-  g.computeVertexNormals();
   if(!car){
+   g.computeVertexNormals();
    // Keep planar gear faces crisp at the machined edges.
    const flat=g.toNonIndexed(),smooth=flat.attributes.normal.array.slice();
    flat.computeVertexNormals();
@@ -72,8 +94,7 @@ for(const file of car?['AMG','SPOILER']:planet?['Planetary']:['Car']){
    g.copy(flat);
   }
   const copper=0xcf5420,steel=0x8697ab,navy=0x344960;
-  const color=wing?copper:car?[0,3,39,40].includes(i)?0x202734:[11,29].includes(i)?0xad2119:[19,30,14,21].includes(i)?0x435468:0x9fa9b4:
-   planet?[navy,steel,steel,steel,copper,0x55718a][i]:[navy,steel,0x607790,steel,copper,copper,0xa9bbd0,steel,0xa9bbd0][i]||steel;
+  const color=planet?[navy,steel,steel,steel,copper,0x55718a][i]:[navy,steel,0x607790,steel,copper,copper,0xa9bbd0,steel,0xa9bbd0][i]||steel;
   const mesh=car?finish(g,i,wing):new T.Mesh(g,new T.MeshPhongMaterial({color,specular:0x34373a,shininess:36,side:T.DoubleSide}));
   mesh.userData={i,wing};parts.push(mesh);scene.add(mesh);
  }
@@ -121,6 +142,13 @@ if(!car){
  };
 }
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+const flow=car?makeAirflow(T,scene,canvas):null,wind=q('#wind');
+let windy=car&&!reduced.matches;
+function airflow(on){
+ windy=on;wind.setAttribute('aria-pressed',String(on));
+ stage.classList.toggle('windy',on);
+ request()
+}
 let mode=0,yaw,pitch,az,el,zoom=1,z=1,turn=0,playing=false,focus=0,explode=0,drag,last=0,frame=0,visible=true;
 function request(){if(!frame&&visible)frame=requestAnimationFrame(draw)}
 function play(on){
@@ -133,12 +161,12 @@ function select(k,init=false,progress=k===2?1:0){
  }
  if(car)stage.dataset.shot=k;
  mode=k;zoom=1;
- az=car?[ -.95,-.25,-Math.PI/2][k]:planet?-.98:-1.06;
- el=car?[.38,.35,.045][k]:planet?[1.06,1.57,.5][k]:[.48,.28,.4][k];
+ az=car?[ -1.04,-.77,-Math.PI/2][k]:planet?-.98:-1.06;
+ el=car?[.325,.43,.025][k]:planet?[1.06,1.57,.5][k]:[.48,.28,.4][k];
  if(init){yaw=az;pitch=el}
  else az=yaw+Math.atan2(Math.sin(az-yaw),Math.cos(az-yaw));
  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
- key.textContent=(car?['Select the rear wing','Rear spoiler · isolated','Wing section · side view']:planet?['Sun input · 6:1 reduction','Fixed ring · three planets','Carrier · gears · ring']:['Carrier assembly · 14 parts','Side gears and spider gears','Exploded along the gear axes'])[k];
+ key.textContent=(car?['Select the rear wing','Rear spoiler · isolated','Centre section']:planet?['Sun input · 6:1 reduction','Fixed ring · three planets','Carrier · gears · ring']:['Carrier assembly · 14 parts','Side gears and spider gears','Exploded along the gear axes'])[k];
  if(car||k===2)play(false);
  request();
 }
@@ -152,8 +180,12 @@ function restore(){
  play(false);turn=0;select(0,true)
 }
 const wingPart=parts.find(p=>p.userData.wing);
+const slice=car?wingSection(T,wingPart,scene):null;
 const pin=document.createElement('button');
 if(car){
+ airflow(windy);
+ wind.onclick=()=>airflow(!windy);
+ reduced.addEventListener('change',e=>airflow(!e.matches));
  pin.className='wing-pin';pin.setAttribute('aria-label','Inspect rear spoiler');pin.textContent='+';
  pin.onclick=()=>select(1);stage.append(pin)
 }
@@ -183,21 +215,23 @@ function draw(t){
    const u=Math.min(1,Math.max(0,(explode-(i>=7&&i!==8?0:[0,1,2,3].includes(i)?.16:.37))/.63));p.position.set(u*([63,-50,-82,-110,-23,23,0,103,0][i]??103),0,u*(i===6?45:i===8?-45:0));
   }
  }
- if(car)center.set(2275+2010*focus,0,635+422*focus);
+ if(car)center.set(2275+2010*focus,0,705+356*focus+41*side);
  else if(planet)center.set(0,0,6+explode*12);
  else center.set(32*focus,43,71);
  const r=canvas.clientWidth/canvas.clientHeight;
- side=ease(side,+(car&&mode===2));const size=car?5120-3220*focus-1170*side:planet?245+58*explode:275+145*explode-42*focus;
+ side=ease(side,+(car&&mode===2));const size=car?5260-3380*focus-1260*side:planet?245+58*explode:275+145*explode-42*focus;
  const h=Math.max(size/r,size*(car?.51:planet?.94:.89))/z;
  Object.assign(camera,{left:-h*r/2,right:h*r/2,top:h/2,bottom:-h/2});
  camera.position.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(9000).add(center);
- camera.lookAt(center);camera.updateProjectionMatrix();renderer.render(scene,camera);
+ camera.lookAt(center);camera.updateProjectionMatrix();
+ if(flow){slice(side);flow(dt,windy,focus,side)}
+ renderer.render(scene,camera);
  if(car){
   const ndc=new V(4290,0,1101).project(camera);
   pin.hidden=!!mode||Math.abs(ndc.x)>.94||Math.abs(ndc.y)>.82||pitch<0;
-  pin.style.left=(ndc.x+1)*50+'%';pin.style.top=canvas.offsetTop+(1-ndc.y)*canvas.clientHeight/2-30+'px'
+  pin.style.left=(ndc.x+1)*50+'%';pin.style.top=canvas.offsetTop+(1-ndc.y)*canvas.clientHeight/2-37+'px'
  }
- if(side!==+(car&&mode===2)||playing||focus!==f||explode!==e||yaw!==az||pitch!==el||zoom!==z)request();
+ if(windy||side!==+(car&&mode===2)||playing||focus!==f||explode!==e||yaw!==az||pitch!==el||zoom!==z)request();
 }
 function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);request()}
 new ResizeObserver(()=>{resize();clearDock()}).observe(canvas);
@@ -216,13 +250,21 @@ const mark=document.createComment('viewer');
 function full(on){
  stage.classList.toggle('is-full',on);
  tools[2].setAttribute('aria-label',on?'Exit fullscreen':'Fullscreen');tools[2].textContent=on?'×':'⛶';
- if(!on&&mark.parentNode)mark.replaceWith(stage);
+ if(!on&&mark.parentNode){
+  mark.replaceWith(stage);
+  tools[2].focus({preventScroll:true})
+ }
+ stage.toggleAttribute('data-lenis-prevent',on);
  resize()
 }
 tools[2].onclick=async()=>{
  if(document.fullscreenElement===stage)return document.exitFullscreen();
  if(mark.parentNode)return full(false);
- try{await stage.requestFullscreen()}catch{stage.before(mark);document.body.append(stage);full(true)}
+ if(stage.requestFullscreen&&(!car||!matchMedia('(max-width: 820px), (pointer: coarse)').matches)){
+  try{await stage.requestFullscreen();return}catch{}
+ }
+ stage.before(mark);document.body.append(stage);full(true);
+ tools[2].focus({preventScroll:true})
 };
 document.addEventListener('fullscreenchange',()=>full(document.fullscreenElement===stage));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mark.parentNode)full(false)});
@@ -231,9 +273,9 @@ canvas.onkeydown=e=>{if(e.key==='+'||e.key==='=')magnify(1.25);if(e.key==='-')ma
 function hit(e){
  const b=canvas.getBoundingClientRect();ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera);
  if(car){
-  if(ray.intersectObject(wingPart).length)return wingPart;
+  if(ray.intersectObject(wingPart).some(h=>Math.abs(h.point.y)<=wingPart.material.uniforms.span.value))return wingPart;
   const v=new V();
-  for(let y=-720;y<=720;y+=48){
+  for(let y=mode===2?-144:-720;y<=(mode===2?144:720);y+=48){
    v.set(4280,y,1100).project(camera);
    if(Math.hypot((v.x+1)*b.width/2+b.left-e.clientX,(1-v.y)*b.height/2+b.top-e.clientY)<16)return wingPart
   }

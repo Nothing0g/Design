@@ -69,3 +69,34 @@ body.using-model #dock:not(:focus-within){visibility:hidden;pointer-events:none}
 .return{padding-block:3rem 6rem}
 .arm-stage[data-project=differential]:not(.is-full) canvas{height:clamp(260px,calc(100svh - 439px),570px);aspect-ratio:auto}
 @media(max-width:600px){.steering{font-size:11px;gap:6px;margin-inline:8px}.arm-stage[data-project=differential]:not(.is-full) canvas{height:auto;aspect-ratio:1.15}}
+
+.arm-stage[data-project=rear-spoiler]{
+ background:radial-gradient(ellipse at 52% 75%,#c4cdd8,#e8edf3 58%,#f3f6f9);
+}
+.arm-stage[data-project=rear-spoiler] canvas{filter:drop-shadow(0 11px 9px #132a452b)}
+.arm-stage[data-project=rear-spoiler] .wing-pin{min-width:26px;min-height:26px;font:18px/1 system-ui;background:#a33f14}
+[data-project=rear-spoiler] #wind{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#wind svg{width:18px;height:18px}
+[data-project=rear-spoiler] #wind[aria-pressed=false]:hover{background:#fff;color:#122031}
+[data-project=rear-spoiler].windy #field-key:after{content:" · Illustrative airflow";white-space:pre}
+[data-project=rear-spoiler].windy #field-key{gap:0}
+@media(min-width:900px){
+ [data-project=rear-spoiler] #field-key{left:46%;white-space:nowrap}
+}
+@container (max-width:760px){
+ [data-project=rear-spoiler].windy #field-key:after{content:" · Illustrative"}
+ [data-project=rear-spoiler] #field-key{font-size:12px}
+}
+@container (max-width:560px){
+ [data-project=rear-spoiler] #wind{min-width:0;padding:0 10px}
+ [data-project=rear-spoiler] #action{min-width:0;padding-inline:9px}
+ [data-project=rear-spoiler] #wind svg{display:none}
+ [data-project=rear-spoiler] #home-view{min-width:33px}
+ [data-project=rear-spoiler] #field-key{font-size:11px}
+ [data-project=rear-spoiler].windy #field-key:after{content:" · Illustrative airflow"}
+}
+@container (max-width:315px){
+ [data-project=rear-spoiler] .arm-tools button,[data-project=rear-spoiler] #home-view{min-width:29px}
+ [data-project=rear-spoiler] #wind,[data-project=rear-spoiler] #action{padding-inline:6px}
+}
+
