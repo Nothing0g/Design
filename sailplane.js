@@ -5,6 +5,24 @@
  const button=hero?.querySelector('.plane-mode');
  if(!T||!stage||!button)return;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)'),small=matchMedia('(max-width:760px)');
+ // Skip GPU setup when returning directly to a lower section.
+ const deferred=document.hidden||stage.getBoundingClientRect().bottom<=0||
+   (location.hash.length>1&&!['#hero','#content'].includes(location.hash));
+ let started=false;
+ if(deferred){
+  const watch=new IntersectionObserver(([entry])=>{
+   if(!entry.isIntersecting||document.hidden)return;
+   watch.disconnect();init();
+  },{rootMargin:'320px 0px'});
+  // Wait for native hash/scroll restoration before testing the viewport.
+  window.addEventListener('pageshow',()=>{if(!started)watch.observe(stage)},{once:true});
+  document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden&&!started){watch.unobserve(stage);watch.observe(stage)}
+  });
+ }
+ if(!deferred)init();
+ function init(){
+ started=true;
  const canvas=document.createElement('canvas');
  canvas.className='sailplane';
  canvas.setAttribute('aria-hidden','true');
@@ -108,17 +126,19 @@
  }
  // Join successive cross-sections without duplicating the seam vertices.
  function loft(count,segments,sample,part){
-  const pos=[],idx=[];
+  const pos=new Float32Array((count+1)*segments*3);
+  const idx=new Uint16Array(count*segments*6);
+  let v=0,f=0;
   for(let j=0;j<=count;j++)for(let k=0;k<segments;k++){
    const p=sample(j/count,k*2*Math.PI/segments);
-   pos.push(p.x,p.y,p.z);
+   pos[v++]=p.x;pos[v++]=p.y;pos[v++]=p.z;
    if(j){
     const a=(j-1)*segments+k,b=(j-1)*segments+(k+1)%segments;
-    idx.push(a,b,a+segments,b,b+segments,a+segments)
+    idx[f++]=a;idx[f++]=b;idx[f++]=a+segments;idx[f++]=b;idx[f++]=b+segments;idx[f++]=a+segments
    }
   }
   const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setIndex(new T.BufferAttribute(idx,1));g.computeVertexNormals();
   const mesh=new T.Mesh(g,skin(part));mesh.renderOrder=2;
   craft.add(mesh);shells.push(mesh);
  }
@@ -159,6 +179,8 @@
  }
  loft(18,24,vertical,2);
  // The inner structure is built in the same local frame as the outer surfaces.
+ function prepareInterior(){
+ if(interior.children.length)return;
  const rods=[],longerons=[],ribs=[];
  function curve(set,sample,n){
   let p=sample(0);
@@ -193,6 +215,8 @@
   interior.add(new T.LineSegments(g,m))
  }
  interior.children.forEach(p=>{p.material.transparent=true;p.material.depthWrite=false;p.userData.strength=p.material.opacity});
+ theme();
+ }
  // Project the callouts with the aircraft, so they follow each part on a bank.
  const annotations=document.createElement('div');
  annotations.className='airframe-labels';
@@ -211,6 +235,7 @@
  stage.append(annotations);
  const point=new V();
  function projectLabels(amount){
+  if(amount<=.68&&annotations.style.opacity==='0')return;
   annotations.style.opacity=Math.max(0,(amount-.68)/.32);
   if(amount<=.68)return;
   for(const {point:p,item} of pins){
@@ -240,13 +265,14 @@
     }`});
   const ribbon=new T.Mesh(g,mat);ribbon.frustumCulled=false;scene.add(ribbon);
   let intensity=0;
-  return (dt,energy)=>{
+  return (dt,energy,reset)=>{
    intensity+=(energy-intensity)*(1-Math.exp(-dt/145));
    ribbon.visible=intensity>.01&&!reduce.matches;
    mat.uniforms.power.value=intensity;
    drift.set(0,-.31,-10).applyQuaternion(craft.quaternion).multiplyScalar(dt*.001);
    const step=1-Math.exp(-dt/27);
    path[0].copy(tip).applyMatrix4(craft.matrixWorld);
+   if(reset)for(const v of path)v.copy(path[0]);
    for(let i=1;i<count;i++){
     const v=path[i];v.lerp(path[i-1],step).addScaledVector(drift,1-step);
    }
@@ -266,14 +292,17 @@
  let bankX=0,bankY=0,course=0;
  let inputX=0,inputY=0,x=0,y=0,gesture=null,failed=false;
  const clamp=v=>Math.max(-1,Math.min(v,1));
+ let pixelRatio,heroHeight;
  function resize(){
-  width=stage.clientWidth;height=stage.clientHeight;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  heroHeight=hero.offsetHeight;
+  if(width===w&&height===h&&pixelRatio===devicePixelRatio&&mobile===small.matches)return;
+  width=w;height=h;pixelRatio=devicePixelRatio;
   if(!width||!height)return;
   mobile=small.matches;
-  scroll=Math.min(1,window.scrollY/hero.offsetHeight);
+  scroll=Math.min(1,window.scrollY/heroHeight);
   const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(3000000/(width*height)));
-  renderer.setPixelRatio(ratio);
-  renderer.setSize(width,height,false);
+  renderer.setDrawingBufferSize(width,height,ratio);
   px=mobile?Math.min(width*.088,height*.076):Math.min(width*.049,height*.082);
   camera.position.z=36;
   camera.aspect=width/height;
@@ -287,7 +316,8 @@
  function draw(now){
   frame=0;
   if(!visible||failed||document.hidden)return;
-  const dt=Math.min(55,now-last||16);last=now;
+  const reset=!last||now-last>250;
+  const dt=reset?16:Math.min(55,now-last||16);last=now;
   const still=reduce.matches;
   elapsed+=still?0:dt/1000;
   const t=still?0:elapsed;
@@ -336,18 +366,19 @@
   craft.position.z=-depth;
   craft.updateMatrixWorld();
   const energy=move*(1-open)*(1-away)*Math.min(.72,elapsed*.38,(Math.abs(inputX-x)+Math.abs(inputY-y))*.52+.12);
-  for(const trail of trails)trail(dt,energy);
+  for(const trail of trails)trail(dt,energy,reset);
   interior.visible=open>0;
   if(interior.visible)for(const p of interior.children)p.material.opacity=p.userData.strength*open;
   for(const p of shells){
    const m=p.material;
    if(m.transparent!==interior.visible){m.transparent=interior.visible;m.depthWrite=!interior.visible;m.needsUpdate=true}
   }
-  renderer.render(scene,camera);
+  if(flight<.745)renderer.render(scene,camera);
   projectLabels(open);
-  if(!still)request()
+  if(!still && (flight<.745||scroll<.745))request()
  }
  function toggle(){
+  prepareInterior();
   inspection=!inspection;
   if(inspection&&!reduce.matches&&scroll>.025)window.scrollTo({top:0,behavior:'smooth'});
   button.setAttribute('aria-pressed',String(inspection));
@@ -394,7 +425,7 @@
  hero.addEventListener('pointerleave',()=>{if(!gesture)centre()});
  button.onclick=toggle;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&inspection&&!document.querySelector('dialog[open]'))toggle()});
- window.addEventListener('scroll',()=>{scroll=Math.min(1,window.scrollY/hero.offsetHeight)},{passive:true});
+ window.addEventListener('scroll',()=>{scroll=Math.min(1,window.scrollY/heroHeight);if(scroll<.745)request()},{passive:true});
  function theme(){
   night.value=+(document.documentElement.dataset.theme==='dark');
   interior.children.forEach(p=>p.material.color.set(night.value?(p.isMesh?0x86b9ed:0xd6ebff):(p.isMesh?0x4270a6:0x173d68)));
@@ -408,16 +439,28 @@
  canvas.addEventListener('webglcontextrestored',()=>ready(true));
  stage.append(canvas);
  try{
-  visible=true;resize();theme();
-  cancelAnimationFrame(frame);draw(performance.now());
+  resize();theme();visible=true;course=flight=reduce.matches?0:scroll;
+  draw(performance.now());
   ready(true)
  }catch{ready(false);return}
  new ResizeObserver(resize).observe(stage);
  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;
-  if(!visible)course=flight=reduce.matches?0:scroll;
+  if(!visible){last=0;course=flight=reduce.matches?0:scroll}
   request()}).observe(stage);
- document.addEventListener('visibilitychange',request);
+ function pause(){
+  cancelAnimationFrame(frame);frame=last=0;release();
+ }
+ function resume(){
+  if(document.hidden)return;
+  scroll=Math.min(1,window.scrollY/heroHeight);
+  course=flight=reduce.matches?0:scroll;
+  request();
+ }
+ window.addEventListener('pagehide',pause);
+ window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
+ document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
  reduce.addEventListener('change',request);
+ }
 })();
 

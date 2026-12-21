@@ -85,6 +85,26 @@
     }
   }
 
+  // Vanta sizes twice per resize and draws before the wake shader is installed.
+  // Coalesce those calls for this instance only. The glider still uses stock Three.
+  class FogRenderer extends THREE.WebGLRenderer {
+    constructor(options) {
+      super(options)
+      let width,height,ratio
+      const draw=this.render
+      this.setSize=(w,h)=>{width=w;height=h}
+      this.setPixelRatio=dpr=>{
+        if(ratio===dpr && this.domElement.width===Math.floor(width*dpr) &&
+           this.domElement.height===Math.floor(height*dpr))return
+        ratio=dpr
+        this.domElement.style.width=width+'px'
+        this.domElement.style.height=height+'px'
+        this.setDrawingBufferSize(width,height,dpr)
+      }
+      this.render=(...args)=>{if(fog)draw.apply(this,args)}
+    }
+  }
+  const fogThree=Object.create(THREE,{WebGLRenderer:{value:FogRenderer}})
   function sync() {
     const visible = inView && !document.hidden && !reduced.matches && !failed
     if (visible === playing) return
@@ -97,13 +117,14 @@
     if (!fog) {
       try {
         fog = VANTA.FOG({
-          el:host, THREE:window.THREE, mouseControls:true, touchControls:true,
+          el:host, THREE:fogThree, mouseControls:true, touchControls:true,
           gyroControls:false, minHeight:200, minWidth:200, speed:2.8,
           blurFactor:.59, ...quality(), ...palette()
         })
         const canvas = host.querySelector('canvas')
         if (!canvas || !fog.renderer) throw Error('WebGL unavailable')
         addWake(fog)
+        fog.renderer.render(fog.scene,fog.camera)
         canvas.addEventListener('webglcontextlost', () => { failed = true; sync() })
         canvas.addEventListener('webglcontextrestored', () => { failed = false; sync() })
       } catch (error) {
@@ -119,10 +140,19 @@
     host.classList.add('live')
   }
 
+  // Prepare the two WebGL layers before the entrance timeline starts.
+  if((!location.hash||['#hero','#content'].includes(location.hash)) && host.getBoundingClientRect().bottom>80){
+    inView=true
+    sync()
+  }
   new IntersectionObserver(([entry]) => {
     inView = entry.intersectionRatio >= .05
     sync()
   }, {rootMargin:'-80px 0px 0px', threshold:.05}).observe(host)
+  window.addEventListener('pagehide',()=>{inView=false;sync()})
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted){inView=host.getBoundingClientRect().bottom>80;sync()}
+  })
   document.addEventListener('visibilitychange', sync)
   reduced.addEventListener('change', () => {
     host.classList.toggle('live', !!fog && !reduced.matches && !failed)
