@@ -434,3 +434,48 @@ h1{font-size:clamp(2.85rem,11vw,4.8rem)}
  :root[data-theme=dark] .sky:after{background:linear-gradient(transparent 78%,var(--bg)),linear-gradient(115deg,#03091970,transparent)}
 }
 
+
+
+/* The live page comes through a feathered edge above the old snapshot. */
+@property --sky-radius{syntax:"<length>";inherits:false;initial-value:0px}
+@media(prefers-reduced-motion:no-preference){
+ .changing-sky::view-transition-group(root){animation:none}
+ .changing-sky::view-transition-old(root),.changing-sky::view-transition-new(root){
+  animation:none;mix-blend-mode:normal;
+ }
+ .changing-sky::view-transition-new(root){
+  mask-image:radial-gradient(circle at var(--origin),#000 calc(var(--sky-radius) - 42vmax),transparent var(--sky-radius));
+  animation:sky-sweep 1.55s cubic-bezier(.24,.55,.27,1) both;
+ }
+ @keyframes sky-sweep{from{--sky-radius:0px}to{--sky-radius:calc(var(--reach) + 43vmax)}}
+ .changing-sky[data-theme=dark] .sky:before{animation:starlight 1s .38s both}
+ .changing-sky[data-theme=dark] .sky .scenery:before{animation:moonrise .93s .5s both}
+ .changing-sky #theme svg{animation:turn-light .62s ease-out both}
+ @keyframes turn-light{from{transform:rotate(-55deg) scale(.6);opacity:.3}}
+ @keyframes starlight{from{opacity:0}to{opacity:1}}
+ @keyframes moonrise{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+ @supports not (view-transition-name:root){
+  [data-theme=dark] .sky:before,[data-theme=dark] body:before{animation:starlight 1.2s both}
+  [data-theme=dark] .sky .scenery:before{animation:moonrise 1s both}
+  body,.sky .landscape,.sky .scenery{transition:background-color .85s,color .6s,filter .8s}
+ }
+ .nothing,.results p,#notice:not(:empty){animation:arrive .34s cubic-bezier(.22,.8,.26,1) both}
+ @keyframes arrive{from{opacity:0;translate:0 9px}}
+ .picture.waiting:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,var(--line),transparent 75%) 100% 0/240% 100%;animation:loading-cover 1.6s .18s infinite}
+ @keyframes loading-cover{to{background-position:-70% 0}}
+ .picture.waiting img{opacity:0}
+ .picture img{transition:opacity .4s,transform .85s cubic-bezier(.23,.68,.23,1)}
+ #copy.done:before{animation:confirm-copy .32s ease-out}
+ #copy.done:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;box-shadow:0 -29px,25px -14px,25px 14px,0 29px,-25px 14px,-25px -14px;animation:sparks .54s ease-out both;pointer-events:none}
+ @keyframes confirm-copy{from{scale:.4}70%{scale:1.15}}
+ @keyframes sparks{from{transform:scale(.6);opacity:0}28%{opacity:.85}to{transform:scale(1.55);opacity:0}}
+}
+#copy{position:relative}
+#copy.done{color:var(--link);background:var(--soft)}
+#copy.done svg{display:none}
+#copy.done:before{content:"";width:7px;height:14px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.match-count{font-size:.78rem;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.filterbar{position:relative}
+.filterbar .match-count{position:absolute;top:calc(100% + 4px);left:0}
+@media(max-width:450px){#lookup .match-count{font-size:.7rem}}
+

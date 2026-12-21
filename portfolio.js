@@ -19,7 +19,34 @@ for(const a of all('#links a')){
 }
 const theme=$('#theme'),menu=$('#menu'),dock=$('#dock'),picker=$('#picker'),browse=$('#browse'),mast=$('#mast');
 function syncTheme(){theme.setAttribute('aria-label',root.dataset.theme==='dark'?'Switch to Day mode':'Switch to Night mode')}
-theme.onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';syncTheme();try{localStorage.setItem('air-theme',root.dataset.theme)}catch{}};
+let switching;
+theme.onclick=e=>{
+ const next=root.dataset.theme==='dark'?'light':'dark';
+ const apply=()=>{
+  root.dataset.theme=next;
+  syncTheme();
+  try{localStorage.setItem('air-theme',next)}catch{}
+ };
+ if(reduced.matches||!document.startViewTransition){apply();return}
+ switching?.skipTransition();
+ const box=theme.getBoundingClientRect();
+ const x=e.detail?e.clientX:box.left+box.width/2;
+ const y=e.detail?e.clientY:box.top+box.height/2;
+ const reach=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+ root.style.setProperty('--origin',x+'px '+y+'px');
+ root.style.setProperty('--reach',Math.ceil(reach)+'px');
+ root.classList.add('changing-sky');
+ const transition=document.startViewTransition(apply);
+ switching=transition;
+ transition.ready.catch(()=>{});
+ transition.finished.finally(()=>{
+  if(switching!==transition)return;
+  switching=null;
+  root.classList.remove('changing-sky');
+  root.style.removeProperty('--origin');
+  root.style.removeProperty('--reach');
+ });
+};
 syncTheme();
 function toggle(menuButton,open){menuButton.setAttribute('aria-expanded',open);if(menuButton===menu){mast.classList.toggle('expanded',open);return}
  picker.hidden=!open;if(open&&animated())gs.fromTo(picker,{y:10,opacity:0,scale:.96},{opacity:1,y:0,scale:1,duration:.3,overwrite:true,ease:'power3.out'});
@@ -142,9 +169,10 @@ addEventListener('scroll',queueTravel,{passive:true});addEventListener('resize',
 
 let copied;
 $('#copy').onclick=async()=>{
- try{await navigator.clipboard.writeText($('.email').href.slice(7));$('#notice').textContent='Email copied'}
+ const copy=$('#copy');copy.classList.remove('done');
+ try{await navigator.clipboard.writeText($('.email').href.slice(7));copy.classList.add('done');$('#notice').textContent='Email copied'}
  catch{const r=document.createRange();r.selectNodeContents($('.email'));getSelection().removeAllRanges();getSelection().addRange(r);$('#notice').textContent='Email selected'}
- clearTimeout(copied);copied=setTimeout(()=>$('#notice').textContent='',2100)
+ clearTimeout(copied);copied=setTimeout(()=>{copy.classList.remove('done');$('#notice').textContent=''},2100)
 };
 const url=p=>p.caseUrl||'projects.html?project='+p.id;
 const illustrations=['latch','fork','gears','arm','spoiler','bevel','sun'];
@@ -162,9 +190,23 @@ for(const el of [viewer,lookup]){
 }
 const home=$('#selection')?'':'index.html';
 const searchData=[...projects.map(p=>[p.title,url(p),p.tools.join(' ')+' '+p.summary+' '+p.category]),['Projects','projects.html','work'],['Experience',home+'#experience','NTPC DRDO SSPL Engineers India EIL turbine cryogenic research internship certificate'],['About me',home+'#about','DTU university'],['Capabilities',home+'#skills','tools skills'],['Recognition',home+'#achievements','achievement'],['Résumé','resume.html','resume pdf download education'],['Contact','#contact','email github linkedin']];
+function resultCount(field){
+ const status=document.createElement('output');
+ status.className='match-count';
+ status.setAttribute('aria-live','polite');
+ field.after(status);
+ return (active,count)=>{
+  const label=active?count+(count===1?' match':' matches'):'';
+  if(status.textContent!==label)status.textContent=label;
+  status.hidden=!active;
+ };
+}
+const searchCount=resultCount(query);
 function search(){
  const q=query.value.toLowerCase().trim();
  const matches=searchData.filter(([name,,desc])=>(name+' '+desc).toLowerCase().includes(q));
+ searchCount(!!q,matches.length);
+ if(!matches.length&&$('.results p'))return;
  $('.results').innerHTML=matches.map(([name,url])=>'<a href="'+url+'">'+name+'</a>').join('')||'<p>No matches. Try a different term or discipline.</p>';
  $('.results').scrollTop=0;
 }
@@ -224,9 +266,18 @@ function markProject(){
 markProject();
 if(gallery){
  const input=$('.filterbar input'),[filter,sort]=all('.filterbar select');
+ const filterCount=library&&resultCount(input);
  const nodes=projects.map((p,i)=>{
   const a=document.createElement('a');a.href=url(p);a.className='entry';
   a.innerHTML='<div class="picture"><img loading="lazy" src="'+cover(i)+'" alt=""></div><div class="caption"><small>'+p.category+'</small><h3>'+(library?p.title:names[i])+'</h3>'+(library?'<p>'+p.summary+'</p>':'')+'</div>';
+  const image=a.querySelector('img');
+  if(!image.complete){
+   const picture=image.parentElement;
+   picture.classList.add('waiting');
+   const ready=()=>picture.classList.remove('waiting');
+   image.onload=()=>image.decode?image.decode().then(ready,ready):ready();
+   image.onerror=ready;
+  }
   a.onclick=e=>openProject(e,p);return a;
  });
  const view=$('#layout');
@@ -242,6 +293,8 @@ if(gallery){
   if(sort?.value==='Title')rows.sort((a,b)=>a.title.localeCompare(b.title));
   if(sort?.value==='Newest')rows.sort((a,b)=>(b.sortOrder||0)-(a.sortOrder||0));
   const active=rows.map(p=>nodes[projects.indexOf(p)]);
+  if(library)filterCount(!!(filter.value||input.value.trim()),active.length);
+  if(!active.length&&gallery.querySelector('.nothing'))return;
   gallery.replaceChildren(...active);
   if(!active.length){gallery.innerHTML='<div class="nothing">No matches. Try a different term or discipline. <button>Clear filters</button></div>';$('.nothing button').onclick=()=>{input.value=filter.value='';render();input.focus()}}
   if(state&&active.length)transition=Flip.from(state,{targets:active,scale:true,duration:.52,ease:'power3.inOut',onEnter:els=>gs.fromTo(els,{opacity:0,y:14},{opacity:1,y:0,duration:.3,clearProps:'opacity,transform'}),onComplete:()=>ScrollTrigger.refresh()});
