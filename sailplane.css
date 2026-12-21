@@ -1,0 +1,51 @@
+.sky .scenery,.sky .sailplane{position:absolute;inset:0;pointer-events:none;opacity:0}
+.sky .landscape.flying>img{visibility:hidden}
+.sky .landscape.flying .scenery,.sky .landscape.flying .sailplane{opacity:1}
+.scenery{background:linear-gradient(160deg,#b7cce4,#93b4df 52%,#82a3ce)}
+.scenery:before,.scenery:after{content:"";position:absolute;inset:0}
+.scenery:before{background:linear-gradient(180deg,transparent,#e1eafa90 44%,#e3e8ef 78%),radial-gradient(ellipse at 20% 40%,#e1ebff9c,transparent 65%)}
+/* Compose the distant mountain layers from unobstructed parts of the original landscape. */
+.scenery:after{top:68%;background:url(art/sky.jpg) right bottom / 249% 353% no-repeat;mask-image:linear-gradient(transparent,#000 30%)}
+.scenery div{position:absolute;inset:0;z-index:1;background:url(art/sky.jpg) left bottom / 152% 100% no-repeat;mask-image:linear-gradient(90deg,#000 0%,transparent 53%)}
+[data-theme=dark] .scenery{filter:brightness(.49) saturate(.78)}
+.sky .sailplane{z-index:2;width:100%;height:100%;display:block}
+.plane-mode{display:flex;position:absolute;z-index:2;right:max(8.5%,(100vw - 1290px)/2);bottom:11%;gap:9px;align-items:center;min-height:44px;font-size:14px;font-weight:510;color:var(--ink);transition:color .25s}
+.plane-mode svg{width:21px;overflow:visible}
+.plane-mode path{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.plane-mode:is(:hover,[aria-pressed=true]) path:first-child{transform:translateY(-3px)}
+.plane-mode:is(:hover,[aria-pressed=true]) path:last-child{transform:translateY(3px)}
+.plane-mode:hover{color:var(--link)}
+.sky .opening-text{position:relative;z-index:1}
+.sky .opening-text a{position:relative}
+@media(max-width:760px){
+ .plane-mode{right:6%;bottom:4%;font-size:13px}
+ .sky .scenery:after{top:68%;background-size:258% 350%}
+}
+
+.airframe-labels{inset:0;position:absolute;z-index:3;color:#1b385e;pointer-events:none;opacity:0;font-size:clamp(12px,1vw,16px);font-weight:520;letter-spacing:-.01em}
+[data-theme=dark] .airframe-labels{color:#e5f1ff}
+.airframe-labels span{position:absolute;top:0;left:0;white-space:nowrap;line-height:1.25;width:0;overflow:visible;--line:clamp(44px,7vh,90px);--gap:12px;padding-top:calc(var(--line) + var(--gap))}
+.airframe-labels span:before,.airframe-labels span:after{content:"";position:absolute;left:0;top:0}
+.airframe-labels span:before{height:var(--line);width:1px;background:currentColor;opacity:.52}
+.airframe-labels span:after{width:6px;height:6px;margin:-3px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #e8f0fc}
+.airframe-labels .pin-wing{padding-top:0;margin-top:calc(-1 * (var(--line) + var(--gap)) - 1.25em)}
+.airframe-labels .pin-wing:before{top:auto;bottom:calc(-1 * (var(--line) + var(--gap)))}
+.airframe-labels .pin-wing:after{top:calc(100% + var(--line) + var(--gap))}
+@media(max-width:760px){
+ .airframe-labels span{--line:38px;--gap:7px;font-size:11px}
+ .airframe-labels .pin-frame{margin-left:-16px;--line:28px}
+ .airframe-labels .pin-frame:before,.airframe-labels .pin-frame:after{left:16px}
+ .airframe-labels .pin-wing{margin-left:-18px}
+ .airframe-labels .pin-wing:before,.airframe-labels .pin-wing:after{left:18px}
+ .airframe-labels .pin-port{--line:52px}
+}
+
+.sky{touch-action:pan-y pinch-zoom}
+@media(max-width:380px){
+ .airframe-labels .pin-port{margin-left:-19px}
+ .airframe-labels .pin-port:before,.airframe-labels .pin-port:after{left:19px}
+ .airframe-labels .pin-frame{margin-left:-8px}
+ .airframe-labels .pin-frame:before,.airframe-labels .pin-frame:after{left:8px}
+ .opening-links .solid{padding-inline:13px;white-space:nowrap}
+}
+
