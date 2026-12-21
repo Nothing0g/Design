@@ -263,6 +263,7 @@
  const leftTip=foil(1,0,-1);
  const ray=new T.Raycaster();
  let width,height,px,mobile,visible=false,frame=0,last=0,elapsed=0,inspection=false,progress=0,scroll=0,flight=0;
+ let bankX=0,bankY=0,course=0;
  let inputX=0,inputY=0,x=0,y=0,gesture=null,failed=false;
  const clamp=v=>Math.max(-1,Math.min(v,1));
  function resize(){
@@ -290,22 +291,29 @@
   const still=reduce.matches;
   elapsed+=still?0:dt/1000;
   const t=still?0:elapsed;
-  const rate=1-Math.exp(-dt/(gesture?140:405));
-  x=still?0:x+(inputX-x)*rate;y=still?0:y+(inputY-y)*rate;
+  // Two short damping stages ease into a change of direction without overshoot.
+  const response=1-Math.exp(-dt/(gesture?60:118));
+  bankX+=(inputX-bankX)*response;
+  bankY+=(inputY-bankY)*response;
+  const rate=1-Math.exp(-dt/(gesture?95:260));
+  x=still?0:x+(bankX-x)*rate;y=still?0:y+(bankY-y)*rate;
   progress=still?+inspection:Math.max(0,Math.min(1,progress+dt*(inspection?1:-1)/1100));
   // Follow the scroll position in both directions, damping coarse wheel steps.
-  flight=still?0:flight+(scroll-flight)*(1-Math.exp(-dt/76));
+  const follow=1-Math.exp(-dt/62);
+  course=still?0:course+(scroll-course)*follow;
+  flight=still?0:flight+(course-flight)*follow;
   const ease=(a,b)=>T.MathUtils.smoothstep(flight,a,b);
-  const turn=ease(0,.46),away=ease(.105,.76);
+  const turn=ease(0,.59),away=ease(.055,.79);
   const open=progress*progress*(3-2*progress)*(1-ease(.025,.22));
-  canvas.style.opacity=1-ease(.50,.745);
+  const opacity=String(1-ease(.51,.745));
+  if(canvas.style.opacity!==opacity)canvas.style.opacity=opacity;
   reveal.value=open;
   const move=(1-.8*open)*(still?0:1);
   const bank=.62+move*(.062*Math.sin(.77*t)+.03*Math.sin(1.33*t)+x*.222)-.28*open;
   const pitch=.25+move*(.036*Math.sin(.97*t)+.108*y)+(.74+.15*y)*open;
   const yaw=-.63+move*(.052*Math.sin(.52*t)+x*.115)+(.26+.17*x)*open;
   craft.rotation.set(pitch*(1-turn)-.135*turn,
-   yaw*(1-turn)-3.38*turn,bank*(1-turn)+.52*Math.sin(Math.PI*turn)+.09*turn,'YXZ');
+   yaw*(1-turn)-3.38*turn,bank*(1-turn)+.38*Math.sin(Math.PI*turn)+.09*turn,'YXZ');
   const cx=mobile?.515:width<940?.729:.7;
   const cy=mobile?.49:.484;
   craft.position.set((cx-.5)*width/px+move*(.15*Math.sin(.63*t)+.37*x)-(mobile?.42:.19)*open,
@@ -315,12 +323,15 @@
   craft.scale.setScalar(base-open*(mobile?.285:width<1090?.275:.271));
   point.copy(leftTip).multiplyScalar(craft.scale.x).applyQuaternion(craft.quaternion);
   const safeX=mobile?.022:width<940?.495:width<1110?.471:.421;
-  craft.position.x=Math.max(craft.position.x,(safeX-.5)*width/px*(1-point.z/36)-point.x);
+  const gap=(safeX-.5)*width/px*(1-point.z/36)-point.x-craft.position.x;
+  // Round off the transition into the wingtip clearance constraint.
+  craft.position.x+=.5*(gap+Math.hypot(gap,.38));
   // Bank past the camera, then recede toward the horizon.
-  const depth=172*away;
+  // Interpolate apparent size so the initial retreat is gradual.
+  const depth=36*(Math.pow(5.75,away)-1);
   const arc=Math.sin(Math.PI*turn);
-  craft.position.x+=width/px*((mobile?.058:.115)*away-.043*arc);
-  craft.position.y+=height/px*(-(mobile?.12:.255)*away-.055*arc);
+  craft.position.x+=width/px*((mobile?.058:.115)*away-.031*arc);
+  craft.position.y+=height/px*(-(mobile?.12:.255)*away-.047*arc);
   craft.position.multiplyScalar(1+depth/36);
   craft.position.z=-depth;
   craft.updateMatrixWorld();
@@ -356,8 +367,8 @@
   if(reduce.matches||e.pointerType==='touch'&&!gesture)return;
   const rect=stage.getBoundingClientRect();
   if(gesture&&gesture.id===e.pointerId){
-   inputX=clamp((e.clientX-gesture.x)/Math.min(180,width*.3));
-   inputY=clamp((e.clientY-gesture.y)/140);
+   inputX=clamp(gesture.initialX+(e.clientX-gesture.x)/Math.min(180,width*.3));
+   inputY=clamp(gesture.initialY+(e.clientY-gesture.y)/140);
    if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>6)gesture.moved=true
   }else{
    inputX=clamp(2*(e.clientX-rect.left)/width-1);
@@ -367,7 +378,7 @@
  hero.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||e.target.closest('a,button')||failed)return;
   if(near(e)){
-   gesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+   gesture={initialX:x,initialY:y,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
    hero.setPointerCapture(e.pointerId)
   }
  });
@@ -403,7 +414,9 @@
  }catch{ready(false);return}
  new ResizeObserver(resize).observe(stage);
  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(stage);
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;
+  if(!visible)course=flight=reduce.matches?0:scroll;
+  request()}).observe(stage);
  document.addEventListener('visibilitychange',request);
  reduce.addEventListener('change',request);
 })();
