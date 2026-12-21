@@ -8,6 +8,48 @@ scene.add(new T.HemisphereLight(0xfafcff,0x738199,.78));
 for(const [x,y,z,v] of [[4,-4,8,.8],[-2,5,3,.56],[1,0,-3,.25]]){
  const light=new T.DirectionalLight(0xffffff,v);light.position.set(x,y,z);scene.add(light);
 }
+function finish(g,i,wing){
+ const body=i===19||i===30,tyre=[0,3,39,40].includes(i),tail=[11,29].includes(i),rim=[1,2,31,36].includes(i);
+ const type=wing?2:body?0:tyre?3:tail?4:rim?5:[14,21].includes(i)?0:[8,9,23,37].includes(i)?6:5;
+ const geo=body?g.toNonIndexed():g;
+ const attr=geo.attributes.position,kind=new Float32Array(attr.count).fill(type);
+ if(body){
+  const glass=new Set(glassFaces[i]);
+  for(let j=0;j<attr.count;j+=3){
+   const avg=fn=>(fn.call(attr,j)+fn.call(attr,j+1)+fn.call(attr,j+2))/3;
+   const x=avg(attr.getX),y=Math.abs(avg(attr.getY)),z=avg(attr.getZ);
+   const trim=z<204||x>4400&&z<405||x<170&&z<604||x<370&&z<376||x>1350&&x<1620&&z>420&&z<645&&y>916;
+   if(glass.has(j/3)||trim)kind.fill(trim?3:1,j,j+3)
+  }
+ }
+ geo.setAttribute('finish',new T.BufferAttribute(kind,1));
+ const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{opacity:{value:1}},vertexShader:`
+  attribute float finish;varying float f;varying vec3 N;varying vec3 pos;
+  void main(){f=finish;N=normalMatrix*normal;pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`
+ varying float f;varying vec3 N;varying vec3 pos;uniform float opacity;
+ float band(float a,float b,float v){return smoothstep(a-.045,a+.045,v)*(1.-smoothstep(b-.045,b+.045,v));}
+ void main(){
+  vec3 n=normalize(N);if(n.z<0.)n=-n;
+  vec3 r=reflect(vec3(0.,0.,-1.),n);
+  float edge=pow(1.-abs(n.z),3.);
+  float diffuse=.29+.43*max(dot(n,normalize(vec3(-.4,.8,.4))),0.)+.24*max(n.y,0.)+.13*n.z;
+  float h=r.y+.14*r.x+.000055*(pos.x-2200.);
+  float sky=smoothstep(-.25,.6,h);
+  float spec=band(.38,.68,h)*.35+band(.77,.84,h)*.42+band(-.22,-.14,h)*.16+pow(abs(r.x),16.)*.38;
+  vec3 shine=vec3(.91,.95,1.);
+  vec3 c=vec3(1.,.68,.035)*diffuse+vec3(.15,.06,.0)*sky;
+  float gloss=.76;
+  if(f>.5){c=mix(vec3(.017,.025,.035),vec3(.165,.214,.26),sky);gloss=.35;}
+  if(f>1.5){c=vec3(.10,.115,.13)*diffuse;gloss=.69;}
+  if(f>2.5){c=vec3(.115,.12,.128)*diffuse;gloss=.07;}
+  if(f>3.5){c=vec3(.69,.015,.026)*diffuse+vec3(.17,0.,0.);gloss=.52;}
+  if(f>4.5){c=vec3(.44,.46,.49)*diffuse;gloss=.95;}
+  if(f>5.5){c=vec3(.88,.16,.055)*diffuse;gloss=.21;}
+  gl_FragColor=vec4(c+shine*gloss*(spec+edge*.45),opacity);
+ }`});
+ return new T.Mesh(geo,material)
+}
 const parts=[],pivot=[[0,0],[-3.097,-47.9],[-39.934,26.632],[43.031,21.268],[0,0],[0,0]];
 for(const file of car?['AMG','SPOILER']:planet?['Planetary']:['Car']){
  const chunks=Object.keys(cadData).filter(k=>k.startsWith(file)).sort().map(k=>Uint8Array.from(atob(cadData[k]),c=>c.charCodeAt(0)));
@@ -32,11 +74,34 @@ for(const file of car?['AMG','SPOILER']:planet?['Planetary']:['Car']){
   const copper=0xcf5420,steel=0x8697ab,navy=0x344960;
   const color=wing?copper:car?[0,3,39,40].includes(i)?0x202734:[11,29].includes(i)?0xad2119:[19,30,14,21].includes(i)?0x435468:0x9fa9b4:
    planet?[navy,steel,steel,steel,copper,0x55718a][i]:[navy,steel,0x607790,steel,copper,copper,0xa9bbd0,steel,0xa9bbd0][i]||steel;
-  const mesh=new T.Mesh(g,new T.MeshPhongMaterial({color,specular:0x34373a,shininess:36,side:T.DoubleSide}));
+  const mesh=car?finish(g,i,wing):new T.Mesh(g,new T.MeshPhongMaterial({color,specular:0x34373a,shininess:36,side:T.DoubleSide}));
   mesh.userData={i,wing};parts.push(mesh);scene.add(mesh);
  }
 }
 const diff=!planet&&!car;
+const axle=new T.Group();
+if(diff){
+ axle.position.set(33.55,43.23,70.98);scene.add(axle);
+ for(const p of parts){
+  p.geometry.translate(-33.55,-43.23,-70.98);axle.add(p);
+ }
+}
+let split=0,relative=0;
+const steering=document.createElement('div');
+if(diff){
+ steering.className='steering';
+ steering.innerHTML='<div>Left wheel<strong id="left-speed">24 rpm</strong></div><div><label for="steer">Straight</label><input type="range" id="steer" min="-12" max="12" step="1" value="0" aria-label="Turn left or right"><button id="straight">Centre</button></div><div>Right wheel<strong id="right-speed">24 rpm</strong></div>';
+ key.before(steering);
+ const steer=q('#steer');
+ steer.oninput=()=>{
+  split=+steer.value;
+  q('#left-speed').textContent=(24+split)+' rpm';q('#right-speed').textContent=(24-split)+' rpm';
+  steering.querySelector('label').textContent=split<0?'Turning left':split>0?'Turning right':'Straight';
+  if(mode!==1)select(1);play(true)
+ };
+ q('#straight').onclick=()=>{steer.value=0;steer.oninput()}
+}
+
 let separation=0,speed=24,side=0;
 const adjust=document.createElement('div');
 adjust.className='adjust';
@@ -59,10 +124,11 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let mode=0,yaw,pitch,az,el,zoom=1,z=1,turn=0,playing=false,focus=0,explode=0,drag,last=0,frame=0,visible=true;
 function request(){if(!frame&&visible)frame=requestAnimationFrame(draw)}
 function play(on){
- playing=on;action.textContent=planet?(on?'Pause':'Play drive'):(on?'Pause':'Orbit');action.setAttribute('aria-pressed',String(on));request()
+ playing=on;action.textContent=!car?(on?'Pause':'Play drive'):(on?'Pause':'Orbit');action.setAttribute('aria-pressed',String(on));request()
 }
 function select(k,init=false,progress=k===2?1:0){
  if(diff){
+  steering.hidden=k===2;adjust.hidden=k!==2;
   separation=progress;q('#setting').value=progress*100;adjust.querySelector('output').textContent=Math.round(progress*100)+'%';
  }
  if(car)stage.dataset.shot=k;
@@ -72,9 +138,18 @@ function select(k,init=false,progress=k===2?1:0){
  if(init){yaw=az;pitch=el}
  else az=yaw+Math.atan2(Math.sin(az-yaw),Math.cos(az-yaw));
  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
- key.textContent=(car?['Select the copper spoiler','Rear spoiler · isolated','Wing section · side view']:planet?['Sun input · 6:1 reduction','Fixed ring · three planets','Carrier · gears · ring']:['Carrier assembly · 14 parts','Side gears and spider gears','Exploded along the gear axes'])[k];
- if(!planet||k===2)play(false);
+ key.textContent=(car?['Select the rear wing','Rear spoiler · isolated','Wing section · side view']:planet?['Sun input · 6:1 reduction','Fixed ring · three planets','Carrier · gears · ring']:['Carrier assembly · 14 parts','Side gears and spider gears','Exploded along the gear axes'])[k];
+ if(car||k===2)play(false);
  request();
+}
+function restore(){
+ if(car){
+  // Return to a fully opaque, fitted car in a single render.
+  focus=side=0;zoom=z=1;
+  if(!reduced.matches)canvas.animate([{opacity:.65,transform:'scale(.97)'},{opacity:1,transform:'scale(1)'}],{duration:280,easing:'ease-out'})
+ }
+ if(diff){q('#steer').value=0;q('#steer').oninput();relative=0}
+ play(false);turn=0;select(0,true)
 }
 const wingPart=parts.find(p=>p.userData.wing);
 const pin=document.createElement('button');
@@ -87,7 +162,8 @@ function draw(t){
  frame=0;
  const dt=Math.min(120,t-last||16);last=t;
  const ease=(a,b,s=car?245:146)=>reduced.matches||Math.abs(a-b)<.0004?b:a+(b-a)*(1-Math.exp(-dt/s));
- if(playing){if(planet)turn+=dt*speed*Math.PI/30000;else az+=dt*.00035}
+ if(playing){if(planet)turn+=dt*speed*Math.PI/30000;else if(diff){turn+=dt*24*Math.PI/30000;relative+=dt*split*Math.PI/30000}else az+=dt*.00035}
+ if(diff)axle.rotation.x=turn;
  const f=+(car?mode!==0:mode===1),e=diff?separation:+(planet&&mode===2);
  focus=ease(focus,f);explode=ease(explode,e);yaw=ease(yaw,az,drag?65:145);pitch=ease(pitch,el,drag?65:145);z=ease(z,zoom,90);
  for(const p of parts){
@@ -95,12 +171,15 @@ function draw(t){
   const hide=car?!wing:planet?i===5:![4,5,6,8].includes(i);
   let alpha=hide?Math.max(0,1-focus*1.35):1;
   p.visible=alpha>0;
-  const m=p.material;m.opacity=alpha;m.transparent=alpha<1;m.depthWrite=alpha===1;
+  const m=p.material;if(car)m.uniforms.opacity.value=alpha;m.opacity=alpha;m.transparent=alpha<1;m.depthWrite=alpha===1;
   if(planet){
    const [x,y]=pivot[i],a=turn/6;
    p.position.set(x*Math.cos(a)-y*Math.sin(a),y*Math.cos(a)+x*Math.sin(a),explode*(i===5?68:i===0?-48:i===4?28:0));
    p.rotation.z=i===0?0:i===4?turn:i===5?a:-turn/4;
   }else if(!car){
+   // Carrier frame. Opposite output offsets drive the pinions in opposite directions.
+   p.rotation.x=i===3||i===4?relative:i===5?-relative:0;
+   p.rotation.z=i===6?relative*4/3:i===8?-relative*4/3:0;
    const u=Math.min(1,Math.max(0,(explode-(i>=7&&i!==8?0:[0,1,2,3].includes(i)?.16:.37))/.63));p.position.set(u*([63,-50,-82,-110,-23,23,0,103,0][i]??103),0,u*(i===6?45:i===8?-45:0));
   }
  }
@@ -123,9 +202,9 @@ function draw(t){
 function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);request()}
 new ResizeObserver(()=>{resize();clearDock()}).observe(canvas);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(stage);
-tabs.forEach((b,i)=>b.onclick=()=>select(i));
-action.onclick=()=>{if(planet&&speed===0){q("#setting").value=24;q("#setting").oninput();return}if(planet&&mode===2)select(0);play(!playing)};
-q('#home-view').onclick=()=>{play(false);turn=0;select(0)};
+tabs.forEach((b,i)=>b.onclick=()=>car&&i===0?restore():select(i));
+action.onclick=()=>{if(planet&&speed===0){q("#setting").value=24;q("#setting").oninput();return}if(!car&&mode===2)select(1);play(!playing)};
+q('#home-view').onclick=restore;
 function magnify(v){zoom=Math.max(.65,Math.min(4,zoom*v));request()}
 tools[0].onclick=()=>magnify(.8);tools[1].onclick=()=>magnify(1.25);
 function clearDock(){
@@ -164,7 +243,7 @@ function hit(e){
 }
 canvas.onpointerdown=e=>{
  if(!e.isPrimary)return;
- if(!planet)play(false);canvas.setPointerCapture(e.pointerId);
+ if(car)play(false);canvas.setPointerCapture(e.pointerId);
  drag={x:e.clientX,y:e.clientY,az:yaw,el:pitch};
 };
 canvas.onpointermove=e=>{
@@ -179,11 +258,11 @@ canvas.onpointermove=e=>{
 canvas.onpointerleave=()=>{if(diff)key.textContent='Hover over a component to identify it'};
 canvas.onpointerup=e=>{
  if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6){
-  const part=hit(e);if(part&&(!car||part.userData.wing))select(mode?0:1)
+  const part=hit(e);if(part&&(!car||part.userData.wing))car&&mode?restore():select(mode?0:1)
  }
  drag=null
 };
 canvas.onlostpointercapture=()=>drag=null;
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>{const k=+a.dataset.go;select(k===3?1:k);if(k===3)play(true)});
-play(false);select(0,true);resize();
+play(false);select(diff?1:0,true);resize();
 })().catch(err=>{console.error(err);document.querySelector('#field-key').textContent='3D preview unavailable in this browser.'})

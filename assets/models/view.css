@@ -57,3 +57,15 @@ body.using-model #dock:not(:focus-within){visibility:hidden;pointer-events:none}
 .arm-stage .wing-pin:hover{background:#be4813}
 @keyframes signal{0%{box-shadow:0 0 0 0 #fff}75%,100%{box-shadow:0 0 0 11px #fff0}}
 @media(prefers-reduced-motion:reduce){.arm-stage .wing-pin{animation:none}}
+.steering{display:grid;grid-template-columns:1fr 2.6fr 1fr;gap:10px;align-items:center;text-align:center;font-size:13px;margin:8px 14px;font-variant-numeric:tabular-nums}
+.steering input{display:block;width:100%;accent-color:#cd642d;margin:8px 0;cursor:ew-resize}
+.steering strong{display:block;font-size:clamp(14px,3.7cqw,23px);font-weight:550;white-space:nowrap}
+.arm-stage #straight{font-size:12px;min-height:24px;background:var(--soft);color:var(--ink)}
+.measure{margin:2rem 0;overflow:auto}
+.measure table{width:100%;border-collapse:collapse;font-size:clamp(14px,1.2vw,18px);font-variant-numeric:tabular-nums}
+.measure td,.measure th{padding:16px 10px 16px 0;text-align:left;border-bottom:1px solid #8390a455}
+.measure th{font-weight:500;color:var(--link)}
+.measure td:first-child{font-weight:550}
+.return{padding-block:3rem 6rem}
+.arm-stage[data-project=differential]:not(.is-full) canvas{height:clamp(260px,calc(100svh - 439px),570px);aspect-ratio:auto}
+@media(max-width:600px){.steering{font-size:11px;gap:6px;margin-inline:8px}.arm-stage[data-project=differential]:not(.is-full) canvas{height:auto;aspect-ratio:1.15}}
