@@ -1,0 +1,59 @@
+.arm-stage canvas{aspect-ratio:1.32}
+.arm-stage #field-key{justify-content:center;color:inherit}
+.arm-stage #home-view{font-size:19px;padding:0}
+.arm-stage.is-full canvas{height:0;flex:1}
+.arm-stage figcaption{white-space:nowrap}
+.arm-stage #action{min-width:76px}
+.arm-stage{scroll-margin-top:95px}
+@media(max-width:600px){.arm-stage canvas{aspect-ratio:1.18}}
+.arm-stage button{transition:background .24s,color .24s,transform .24s}
+.arm-stage button:active{transform:scale(.92)}
+.arm-stage .view-tabs{z-index:2}
+.adjust{display:flex;align-items:center;gap:16px;margin:6px 20px;font-size:.87rem;font-variant-numeric:tabular-nums}
+.adjust input{flex:1;min-width:36px;accent-color:#dd7140;height:28px;cursor:ew-resize}
+.adjust output{min-width:42px;text-align:right}
+.adjust b{display:block;font-size:1.3em;font-weight:550}
+.arm-stage[data-project=planetary]{background:radial-gradient(circle at 50% 43%,#304760,#0b1727 70%);color:#dae4f2;--glass:#273950;--ink:#f6f8fc;--bg:#132336;--soft:#344c66;--link:white}
+[data-project=planetary] #action{background:#ffc198;color:#251707;font-weight:600}
+[data-project=planetary] canvas{aspect-ratio:1.16}
+[data-project=planetary] #field-key{color:#acbdce}
+[data-project=planetary] .adjust label:first-child b{color:#ffb78b}
+[data-project=differential].arm-stage{border-radius:6px;background:linear-gradient(90deg,#7896ae18 1px,transparent 1px),linear-gradient(#7896ae18 1px,transparent 1px),var(--bg);background-size:26px 26px;color:var(--ink);border:1px solid #8999af50}
+[data-project=differential] .view-tabs{background:var(--bg);border:1px solid #8f9eae55;border-radius:7px}
+[data-project=differential] button{border-radius:4px}
+[data-project=differential] .adjust{font:13px monospace}
+[data-project=differential] input{accent-color:#5584bc}
+[data-project=differential] canvas{aspect-ratio:1.38}
+[data-project=rear-spoiler].arm-stage{background:radial-gradient(ellipse at 52% 66%,#acb8c6,#e4e8ed 55%,#f1f3f6);color:#243548;--ink:#122031;--bg:white;--glass:#ffffffc9;--soft:white;--link:#aa481b}
+[data-project=rear-spoiler] canvas{filter:drop-shadow(0 18px 12px #16253940)}
+.arm-stage #field-key{font-size:.84rem}
+@media(min-width:900px){
+ .arm-intro:has([data-project=differential]){grid-template-columns:58% 38%}
+ [data-project=differential]{grid-row:1;grid-column:1}
+ .arm-intro:has([data-project=differential]) h1{font-size:clamp(52px,5vw,80px)}
+ .arm-intro:has([data-project=planetary]){grid-template-columns:39% 57%}
+ .arm-intro:has([data-project=planetary]) h1{font-size:clamp(48px,5vw,78px)}
+ .arm .opening:has([data-project]){padding-top:32px}
+ .arm-intro:has([data-project=rear-spoiler]){display:block}
+ .arm-intro:has([data-project=rear-spoiler])>div{display:grid;grid-template-columns:1fr 44%;align-items:center;margin-bottom:18px}
+ .arm-intro:has([data-project=rear-spoiler]) :is(.hero-actions,.hero-meta){display:none}
+ .arm-intro:has([data-project=rear-spoiler]) .notation{grid-column:1/-1}
+ .arm-intro:has([data-project=rear-spoiler]) h1{font-size:min(7vw,110px);margin:.14em 0}
+ .arm-intro:has([data-project=rear-spoiler]) .hero-summary{font-size:clamp(16px,1.31vw,22px);margin:0;max-width:none}
+ [data-project=rear-spoiler]:not(.is-full) canvas{height:clamp(340px,46vh,640px);aspect-ratio:auto}
+ [data-project=rear-spoiler]:not(.is-full) .view-tabs{position:absolute;top:6%;left:2%;display:grid;background:none;gap:5px;margin:0}
+ [data-project=rear-spoiler] .view-tabs button:not([aria-pressed=true]){background:#ffffffaa}
+ [data-project=rear-spoiler] #field-key{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);margin:0;pointer-events:none}
+ [data-project=rear-spoiler] .arm-hint{display:none}
+}
+@media(max-width:600px){.adjust{margin-inline:12px;font-size:12px;gap:8px}.arm-stage .arm-hint{display:none}}
+.arm-stage.is-full #arm-model{aspect-ratio:auto}
+
+body.using-model #dock:not(:focus-within){visibility:hidden;pointer-events:none}
+@media(min-width:900px){
+ .arm-stage:not(.is-full):is([data-project=planetary],[data-project=differential]) canvas{height:clamp(295px,calc(100svh - 380px),610px);aspect-ratio:auto}
+}
+.arm-stage .wing-pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;min-width:30px;min-height:30px;padding:0;background:#152232;color:white;font-size:20px;border:1px solid #fff9;animation:signal 2.5s ease-out infinite}
+.arm-stage .wing-pin:hover{background:#be4813}
+@keyframes signal{0%{box-shadow:0 0 0 0 #fff}75%,100%{box-shadow:0 0 0 11px #fff0}}
+@media(prefers-reduced-motion:reduce){.arm-stage .wing-pin{animation:none}}
