@@ -185,6 +185,7 @@ function modal(title,body,file){
 }
 all('.certificate').forEach(b=>b.onclick=()=>modal(b.dataset.name,'<img class="paper" src="'+b.querySelector('img').src+'" alt="Internship certificate">',b.dataset.pdf));
 function detail(){
+ markProject();
  const p=projects.find(p=>p.id===new URLSearchParams(location.search).get('project'));
  if(!p){if(viewer.open)viewer.close();return}
  if(p.caseUrl){location.replace(p.caseUrl);return}
@@ -200,7 +201,7 @@ function detail(){
 viewer.onclose=()=>{
  sheet.replaceChildren();
  if(new URLSearchParams(location.search).has('project')){
-  if(history.state?.detail)history.back();else history.replaceState(null,'',location.pathname);
+  if(history.state?.detail)history.back();else {history.replaceState(null,'',location.pathname);markProject()}
  }
 };
 const gallery=$('.gallery'),library=$('#library');
@@ -211,6 +212,16 @@ function openProject(e,p){
 projects.forEach((p,i)=>{
  const a=document.createElement('a');a.href=url(p);a.textContent=names[i];a.onclick=e=>openProject(e,p);picker.append(a);
 });
+function markProject(){
+ const id=new URLSearchParams(location.search).get('project');
+ for(const link of picker.querySelectorAll('a')){
+  const target=new URL(link.href);
+  const current=target.pathname===location.pathname&&target.searchParams.get('project')===id;
+  if(current)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+}
+markProject();
 if(gallery){
  const input=$('.filterbar input'),[filter,sort]=all('.filterbar select');
  const nodes=projects.map((p,i)=>{

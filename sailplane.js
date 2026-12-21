@@ -11,7 +11,7 @@
  let renderer;
  try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'})}
  catch{return}
- const V=T.Vector3,scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1,1,65);
+ const V=T.Vector3,scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1,1,260);
  const craft=new T.Group(),interior=new T.Group(),shells=[];
  scene.add(craft);craft.add(interior);
  const landscape=stage.querySelector('img');
@@ -46,46 +46,54 @@
      float facing=max(0.,dot(n,e));
      float fresnel=pow(1.-facing,3.);
      float sky=smoothstep(-.55,.75,ref.y);
-     float diffuse=.666+.205*dot(n,light)+.136*n.y+.064*facing;
+     float diffuse=.696+.286*dot(n,light)+.095*n.y+.05*facing;
      float stripe=0.;
-     if(part==2.)stripe=band(.84,1.01,local.y,.019)+band(1.08,1.24,local.y,.019);
+     if(part==2.)stripe=band(.84,1.01,local.y-.92*local.x,.019)+band(1.08,1.24,local.y-.92*local.x,.019);
      if(part==1.)stripe=band(7.44,7.52,abs(local.x),.015);
      vec3 paint=mix(vec3(.973,.986,1.),vec3(.105,.31,.57),stripe);
      vec3 c=paint*diffuse+vec3(.09,.11,.14)*sky;
      c+=vec3(.18)*fresnel+.34*pow(max(dot(ref,light),0.),52.);
      // The underside picks up the cool horizon and a warmer reflection from the hills.
      c+=vec3(.074,.068,.053)*band(-.73,-.29,ref.y,.16);
-     c+=.09*band(-.12,.12,ref.y,.08);
+     float level=ref.y-.065*ref.x;
+     c+=vec3(.105,.091,.062)*smoothstep(.28,.92,-ref.y);
+     c+=.125*band(-.12,.04,level,.041)+.086*band(.08,.42,level,.08);
+     c+=.37*pow(max(dot(ref,light),0.),220.);
+     if(part==1.||part==3.)c+=.17*band(.35,.64,level,.11);
      if(part==1.){
       float span=abs(local.x)/8.05;
-      float chord=1.48*(1.-.48*span-.33*span*span);
+      float chord=1.32*(1.-.48*span-.33*span*span);
       float flap=local.z-(.26-.20*span-.48*span*span-.36*chord);
       c-=.15*band(-.009,.009,flap,.009)*band(.46,.915,span,.008);
       c-=.12*band(.435,.438,span,.002);
      }
      if(part==0.){
       float z=local.z;
-      float canopy=local.y-.135-.12*(z-1.15)*(z-1.15)+.068*band(1.55,2.08,z,.23);
+      float canopy=local.y-.078-.117*(z-1.15)*(z-1.15)+.068*band(1.55,2.08,z,.23);
       c-=.091*band(-.16,-.143,local.y,.012)*band(-1.26,2.80,z,.12);
       c-=.10*band(-.256,-.245,z,.008);
       c-=.18*band(-.082,-.066,canopy,.012)*band(-.04,2.35,z,.08);
       float windowMask=smoothstep(-.018,.018,canopy)*band(-.08,2.56,z,.04);
       float front=smoothstep(2.887,2.894,z);
-      float glint=pow(max(dot(ref,normalize(vec3(-.72,.42,.35))),0.),95.);
-      float horizon=band(-.19,-.12,ref.y+.05*ref.x,.06);
-      vec3 glass=mix(vec3(.025,.066,.13),vec3(.20,.34,.53),sky);
-      glass+=vec3(.24,.23,.20)*horizon+.52*fresnel+glint*.84;
-      glass+=.10*band(-.62,-.50,ref.x+.26*ref.y,.08)*sky;
-      vec2 uv=vec2(.165+.157*ref.x,.108+.42*ref.y-.08*ref.x);
-      vec3 cloudsRGB=texture2D(clouds,clamp(uv,.004,.98)).rgb;
-      float reflected=smoothstep(.36,.98,cloudsRGB.r);
-      glass*=.61+.37*smoothstep(.02,.28,canopy);
-      glass+=vec3(.43,.45,.47)*reflected*reflected*band(-.23,.26,ref.y,.07);
-      glass+=.34*band(-.78,-.73,ref.x+.17*ref.y,.05);
-      glass+=vec3(.2,.19,.18)*band(.017,.04,canopy,.015);
-      glass+=.16*band(.46,.57,ref.y-.54*ref.x,.09)*smoothstep(-.38,.16,ref.x);
-      glass-=.08*band(-.013,.023,z-.2,.014);
-      c=mix(c,vec3(.19,.28,.41),smoothstep(-.04,-.02,canopy)*band(-.11,2.58,z,.03));
+      // Reflect the actual ridge and cloud bank in the curved glazing.
+      float h=ref.y-.12*ref.x-.68;
+      vec2 uv=vec2(.26+.246*ref.x,.163+.36*h);
+      vec3 ridge=texture2D(clouds,clamp(uv,.003,.55)).rgb;
+      float cloud=smoothstep(.58,.99,ridge.r);
+      vec3 glass=mix(vec3(.018,.034,.083),vec3(.125,.226,.381),sky);
+      glass+=vec3(.48,.455,.43)*cloud*band(-.41,.075,h,.043);
+      glass+=.11*band(.08,.14,h,.018)+.13*band(.34,.56,h,.15);
+      glass*=.57+.43*smoothstep(.02,.32,canopy);
+      glass+=.23*fresnel+.18*band(-.82,-.72,ref.x+.19*ref.y,.06);
+      glass+=.28*band(.017,.032,canopy,.01);
+      glass-=.081*band(-.016,.022,z-.2,.012);
+      float sun=max(0.,dot(ref,normalize(vec3(-.44,.886,.15))));
+      float gleam=band(.048,.075,canopy-.09*(z-1.37),.021);
+      glass+=.22*gleam*smoothstep(1.56,2.15,z);
+      glass+=.18*band(.69,.74,ref.y-.31*ref.x,.036);
+      glass+=vec3(.88,.92,1.)*(1.65*pow(sun,310.)+.35*pow(sun,31.));
+      c+=.24*band(-.062,-.041,canopy,.009);
+      c=mix(c,vec3(.053,.09,.145),smoothstep(-.033,-.018,canopy)*band(-.11,2.58,z,.03));
       c=mix(c,glass,windowMask);
       c=mix(c,vec3(.09,.11,.13),front);
      }
@@ -119,8 +127,8 @@
   [-5.25,.004,.045,.037],[-5.08,.067,.11,-.03],[-4.7,.085,.124,-.06],[-3.6,.107,.139,-.094],
   [-2.2,.153,.18,-.174],[-1.36,.237,.252,-.261],[-.7,.398,.309,-.40],
   [-.1,.52,.389,-.533],[.26,.63,.557,-.62],[.92,.705,.754,-.703],
-  [1.47,.66,.74,-.68],[1.92,.56,.56,-.575],[2.30,.421,.32,-.468],
-  [2.65,.30,.136,-.376],[2.83,.145,-.012,-.266],[2.89,.045,-.085,-.181],[2.9,.001,-.132,-.134]
+  [1.47,.66,.74,-.68],[1.92,.59,.595,-.595],[2.30,.475,.36,-.49],
+  [2.65,.32,.151,-.39],[2.83,.145,-.012,-.266],[2.89,.045,-.085,-.181],[2.9,.001,-.132,-.134]
  ];
  function body(t,a){
   const u=t*(stations.length-1),i=Math.min(stations.length-2,Math.floor(u)),f=u-i;
@@ -134,7 +142,7 @@
  loft(112,56,body,0);
  // A tapered, cambered airfoil with dihedral, swept tips and a small upturn.
  function foil(t,a,side,tail=false){
-  const chord=(tail?.79:1.48)*(1-.48*t-.33*t*t)*Math.sqrt(1-Math.pow(t,36));
+  const chord=(tail?.79:1.32)*(1-.48*t-.33*t*t)*Math.sqrt(1-Math.pow(t,36));
   const u=.5-.5*Math.cos(a),v=Math.sqrt(u);
   const y=(.2969*v-.126*u-.3516*u*u+.2843*u*u*u-.1036*u*u*u*u)*Math.sign(Math.sin(a));
   const rise=tail?1.92:.04+.29*t+.12*t*t+.21*Math.pow(t,32);
@@ -254,13 +262,14 @@
  const trails=[wake(-1),wake(1)];
  const leftTip=foil(1,0,-1);
  const ray=new T.Raycaster();
- let width,height,px,mobile,visible=false,frame=0,last=0,elapsed=0,inspection=false,progress=0,scroll=0;
+ let width,height,px,mobile,visible=false,frame=0,last=0,elapsed=0,inspection=false,progress=0,scroll=0,flight=0;
  let inputX=0,inputY=0,x=0,y=0,gesture=null,failed=false;
  const clamp=v=>Math.max(-1,Math.min(v,1));
  function resize(){
   width=stage.clientWidth;height=stage.clientHeight;
   if(!width||!height)return;
   mobile=small.matches;
+  scroll=Math.min(1,window.scrollY/hero.offsetHeight);
   const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(3000000/(width*height)));
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
@@ -284,27 +293,40 @@
   const rate=1-Math.exp(-dt/(gesture?140:405));
   x=still?0:x+(inputX-x)*rate;y=still?0:y+(inputY-y)*rate;
   progress=still?+inspection:Math.max(0,Math.min(1,progress+dt*(inspection?1:-1)/1100));
-  const open=progress*progress*(3-2*progress);
+  // Follow the scroll position in both directions, damping coarse wheel steps.
+  flight=still?0:flight+(scroll-flight)*(1-Math.exp(-dt/76));
+  const ease=(a,b)=>T.MathUtils.smoothstep(flight,a,b);
+  const turn=ease(0,.46),away=ease(.105,.76);
+  const open=progress*progress*(3-2*progress)*(1-ease(.025,.22));
+  canvas.style.opacity=1-ease(.50,.745);
   reveal.value=open;
   const move=(1-.8*open)*(still?0:1);
-  const bank=.62+move*(.062*Math.sin(.77*t)+.03*Math.sin(1.33*t)+x*.222-.09*scroll)-.28*open;
-  const pitch=.29+move*(.036*Math.sin(.97*t)+.108*y+.13*scroll)+(.74+.15*y)*open;
-  const yaw=-.575+move*(.052*Math.sin(.52*t)+x*.115)+(.26+.17*x)*open;
-  craft.rotation.set(pitch,yaw,bank,'YXZ');
+  const bank=.62+move*(.062*Math.sin(.77*t)+.03*Math.sin(1.33*t)+x*.222)-.28*open;
+  const pitch=.25+move*(.036*Math.sin(.97*t)+.108*y)+(.74+.15*y)*open;
+  const yaw=-.63+move*(.052*Math.sin(.52*t)+x*.115)+(.26+.17*x)*open;
+  craft.rotation.set(pitch*(1-turn)-.135*turn,
+   yaw*(1-turn)-3.38*turn,bank*(1-turn)+.52*Math.sin(Math.PI*turn)+.09*turn,'YXZ');
   const cx=mobile?.515:width<940?.729:.7;
   const cy=mobile?.49:.484;
   craft.position.set((cx-.5)*width/px+move*(.15*Math.sin(.63*t)+.37*x)-(mobile?.42:.19)*open,
-   (.5-cy)*height/px+move*(.175*Math.sin(.91*t)-.31*y+.65*scroll),0);
+   (.5-cy)*height/px+move*(.175*Math.sin(.91*t)-.31*y),0);
   const base=mobile?.93:width<1090?.945:1;
   // Keep the port tip clear of the introduction when tracking left.
   craft.scale.setScalar(base-open*(mobile?.285:width<1090?.275:.271));
   point.copy(leftTip).multiplyScalar(craft.scale.x).applyQuaternion(craft.quaternion);
   const safeX=mobile?.022:width<940?.495:width<1110?.471:.421;
   craft.position.x=Math.max(craft.position.x,(safeX-.5)*width/px*(1-point.z/36)-point.x);
+  // Bank past the camera, then recede toward the horizon.
+  const depth=172*away;
+  const arc=Math.sin(Math.PI*turn);
+  craft.position.x+=width/px*((mobile?.058:.115)*away-.043*arc);
+  craft.position.y+=height/px*(-(mobile?.12:.255)*away-.055*arc);
+  craft.position.multiplyScalar(1+depth/36);
+  craft.position.z=-depth;
   craft.updateMatrixWorld();
-  const energy=move*(1-open)*Math.min(.72,elapsed*.38,(Math.abs(inputX-x)+Math.abs(inputY-y))*.52+.12);
+  const energy=move*(1-open)*(1-away)*Math.min(.72,elapsed*.38,(Math.abs(inputX-x)+Math.abs(inputY-y))*.52+.12);
   for(const trail of trails)trail(dt,energy);
-  interior.visible=progress>0;
+  interior.visible=open>0;
   if(interior.visible)for(const p of interior.children)p.material.opacity=p.userData.strength*open;
   for(const p of shells){
    const m=p.material;
@@ -316,6 +338,7 @@
  }
  function toggle(){
   inspection=!inspection;
+  if(inspection&&!reduce.matches&&scroll>.025)window.scrollTo({top:0,behavior:'smooth'});
   button.setAttribute('aria-pressed',String(inspection));
   button.querySelector('span').textContent=inspection?'View exterior':'View structure';
   request()
@@ -323,7 +346,7 @@
  function near(e){
   const box=canvas.getBoundingClientRect();
   const nx=2*(e.clientX-box.left)/box.width-1,ny=1-2*(e.clientY-box.top)/box.height;
-  if(Math.abs(nx)>1||Math.abs(ny)>1)return false;
+  if(flight>.5||Math.abs(nx)>1||Math.abs(ny)>1)return false;
   ray.setFromCamera({x:nx,y:ny},camera);
   if(ray.intersectObjects(shells,false).length)return true;
   const centre=craft.position.clone().project(camera);
