@@ -30,11 +30,12 @@ theme.onclick=e=>{
  if(reduced.matches||!document.startViewTransition){apply();return}
  switching?.skipTransition();
  const box=theme.getBoundingClientRect();
- const x=e.detail?e.clientX:box.left+box.width/2;
- const y=e.detail?e.clientY:box.top+box.height/2;
+ const pointer=e.detail>0||!!e.pointerType;
+ const x=pointer?e.clientX:box.left+box.width/2;
+ const y=pointer?e.clientY:box.top+box.height/2;
  const reach=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
  root.style.setProperty('--origin',x+'px '+y+'px');
- root.style.setProperty('--reach',Math.ceil(reach)+'px');
+ root.style.setProperty('--reach',(Math.ceil(reach)+2)+'px');
  root.classList.add('changing-sky');
  const transition=document.startViewTransition(apply);
  switching=transition;

@@ -436,28 +436,31 @@ h1{font-size:clamp(2.85rem,11vw,4.8rem)}
 
 
 
-/* The live page comes through a feathered edge above the old snapshot. */
-@property --sky-radius{syntax:"<length>";inherits:false;initial-value:0px}
+/* Clip the live surface without repainting a viewport-sized gradient on each frame. */
 @media(prefers-reduced-motion:no-preference){
  .changing-sky::view-transition-group(root){animation:none}
  .changing-sky::view-transition-old(root),.changing-sky::view-transition-new(root){
   animation:none;mix-blend-mode:normal;
  }
  .changing-sky::view-transition-new(root){
-  mask-image:radial-gradient(circle at var(--origin),#000 calc(var(--sky-radius) - 42vmax),transparent var(--sky-radius));
-  animation:sky-sweep 1.55s cubic-bezier(.24,.55,.27,1) both;
+  animation:sky-sweep .6s cubic-bezier(.42,0,.27,1) both;
  }
- @keyframes sky-sweep{from{--sky-radius:0px}to{--sky-radius:calc(var(--reach) + 43vmax)}}
- .changing-sky[data-theme=dark] .sky:before{animation:starlight 1s .38s both}
- .changing-sky[data-theme=dark] .sky .scenery:before{animation:moonrise .93s .5s both}
- .changing-sky #theme svg{animation:turn-light .62s ease-out both}
+ @keyframes sky-sweep{
+  from{clip-path:circle(0px at var(--origin))}
+  to{clip-path:circle(var(--reach) at var(--origin))}
+ }
+ .changing-sky[data-theme=dark] .sky:before{animation:starlight .36s .17s both}
+ .changing-sky[data-theme=dark] .sky .scenery:before{animation:moonrise .32s .24s both}
+ .changing-sky #theme svg{animation:turn-light .25s ease-out both}
+ .changing-sky #theme:after{opacity:0;transition:none}
+ .changing-sky #hero-fog,.changing-sky :is(a,button){transition:none}
  @keyframes turn-light{from{transform:rotate(-55deg) scale(.6);opacity:.3}}
  @keyframes starlight{from{opacity:0}to{opacity:1}}
  @keyframes moonrise{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
  @supports not (view-transition-name:root){
-  [data-theme=dark] .sky:before,[data-theme=dark] body:before{animation:starlight 1.2s both}
-  [data-theme=dark] .sky .scenery:before{animation:moonrise 1s both}
-  body,.sky .landscape,.sky .scenery{transition:background-color .85s,color .6s,filter .8s}
+  [data-theme=dark] .sky:before,[data-theme=dark] body:before{animation:starlight .4s both}
+  [data-theme=dark] .sky .scenery:before{animation:moonrise .35s both}
+  body,.sky .landscape,.sky .scenery{transition:background-color .3s,color .25s,filter .3s}
  }
  .nothing,.results p,#notice:not(:empty){animation:arrive .34s cubic-bezier(.22,.8,.26,1) both}
  @keyframes arrive{from{opacity:0;translate:0 9px}}
