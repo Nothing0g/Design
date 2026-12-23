@@ -260,9 +260,13 @@
  q('#reset').onclick=reset;
  mesh.onclick=()=>{lines.visible=!lines.visible;mesh.setAttribute('aria-pressed',String(lines.visible));schedule()};
  const ray=new T.Raycaster(),pointer=new T.Vector2(),weights=new T.Vector3();
+ idleOrbit(stage,delta=>{
+  if(drag||!probe.hidden)return;
+  targetYaw+=delta;schedule();
+ });
  function inspect(e){
   probe.hidden=true;
-  if(mode==='model'||fade||frame||e.pointerType!=='mouse')return;
+  if(mode==='model'||fade||e.pointerType!=='mouse')return;
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
   pointer.set(x/rect.width*2-1,1-y/rect.height*2);
   ray.setFromCamera(pointer,camera);

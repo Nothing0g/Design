@@ -1,0 +1,53 @@
+.gear-heading,.lab{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:4%}
+.gear-heading{align-items:center;margin:16px 0 36px}
+.gear-study h1{font-size:min(7vw,7rem);margin:0}
+.gear-heading .hero-summary{margin:0;font-size:clamp(17px,1.25vw,21px)}
+.lab{font-size:15px;font-weight:500}
+.lab-top,.plot-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lab-top h2{font-size:29px;letter-spacing:-.05em}
+.lab-top button,.model-note,.controls p,.solver figcaption{font-size:14px}
+.controls p,.model-note,.solver figcaption{line-height:1.55;color:var(--sub);font-weight:400;margin:14px 0}
+#reference,.gear-study .more{color:var(--link)}
+.lab .arm-stage{display:flex;flex-direction:column;container-type:inline-size}
+.lab .arm-stage:not(.is-full){min-height:clamp(410px,33vw,560px)}
+.lab .lab-top:first-child:not(.controls div){margin:16px 20px 0}
+.lab #arm-model{flex:1;height:0;aspect-ratio:auto;min-height:0}
+.lab [hidden]{display:none!important}
+#backup{flex:1;object-fit:contain;min-height:0}
+@container(max-width:470px){.lab .arm-hint{display:none}.lab figcaption:not([hidden]){margin:0 9px;gap:4px}.lab #orbit{padding:0 8px;font-size:12px}}
+.controls{align-self:center}
+#params>div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:18px}
+#params span{grid-column:1/-1;margin-bottom:3px}
+#params button,#plotModes button,#loads button,#plotCase{background:var(--soft);color:var(--ink);padding:10px 6px;min-height:42px;border-radius:30px;transition:background .2s,color .2s;font-size:14px}
+:is(#params,#plotModes,#loads) button:hover{background:var(--line)}
+:is(#params,#plotModes,#loads) button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.readouts{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:18px;margin-top:22px;font-size:14px;color:var(--sub)}
+.readouts strong{display:block;color:var(--ink);font-size:clamp(17px,1.56vw,29px);letter-spacing:-.04em;font-weight:540;margin-top:5px}
+.case-row{width:100%;display:grid;grid-template-columns:40% 20% 40%;align-items:center;text-align:right;font-size:clamp(13px,1.23vw,19px);padding:14px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.case-row span:first-child{text-align:left}
+.case-row b{margin-right:.5em}
+.case-row span:last-child{margin-left:8%;position:relative;padding:6px}
+.case-row i{position:absolute;left:0;inset-block:0;background:var(--link);opacity:.14;border-radius:5px}
+.case-row:hover,.case-row[aria-pressed=true]{background:var(--soft);color:var(--link)}
+.case-row[aria-pressed=true] i{opacity:.3}
+#cases,.solver,.plot-head,#loads,#bending{margin:26px 0}
+.plot-head,#bending{font-size:16px}
+#plotModes,#loads{display:flex;gap:4px}
+#plotModes button,#loads button{padding-inline:clamp(10px,1.35vw,25px)}
+#plotCase{border:1px solid var(--line);font-family:inherit;padding-inline:14px}
+#plot{display:block;width:100%;height:clamp(210px,35vw,530px);object-fit:contain;border-radius:12px;background:white;cursor:zoom-in}
+#bending>div{display:grid;grid-template-columns:4em 1fr 6em;gap:10px;margin-top:15px;align-items:center;text-align:right}
+#bending i{background:var(--soft);border-radius:10px;overflow:hidden}
+#bending i:before{content:"";display:block;background:var(--link);height:10px;width:var(--extent);border-radius:inherit}
+@media(prefers-reduced-motion:no-preference){#bending i:before{animation:grow-bar .45s ease-out}}
+@keyframes grow-bar{from{width:0}}
+@media(max-width:840px){
+ .gear-heading,.lab{grid-template-columns:minmax(0,1fr);gap:20px}
+ .gear-heading .hero-summary{max-width:55ch}
+ .gear-study h1{font-size:12vw}
+ .lab .arm-stage:not(.is-full){min-height:clamp(325px,76vw,440px)}
+ .case-row{padding:12px 2px}
+ .case-row b{display:block}
+ #bending>div{font-size:14px}
+ .lab .lab-top:first-child:not(.controls div){margin:12px 12px 0;font-size:13px}
+}

@@ -152,7 +152,7 @@ function airflow(on){
 let mode=0,yaw,pitch,az,el,zoom=1,z=1,turn=0,playing=false,focus=0,explode=0,drag,last=0,frame=0,visible=true;
 function request(){if(!frame&&visible)frame=requestAnimationFrame(draw)}
 function play(on){
- playing=on;action.textContent=!car?(on?'Pause':'Play drive'):(on?'Pause':'Orbit');action.setAttribute('aria-pressed',String(on));request()
+ if(car)return;playing=on;action.textContent=on?'Pause':'Play drive';action.setAttribute('aria-pressed',String(on));request()
 }
 function select(k,init=false,progress=k===2?1:0){
  if(diff){
@@ -194,7 +194,7 @@ function draw(t){
  frame=0;
  const dt=Math.min(120,t-last||16);last=t;
  const ease=(a,b,s=car?245:146)=>reduced.matches||Math.abs(a-b)<.0004?b:a+(b-a)*(1-Math.exp(-dt/s));
- if(playing){if(planet)turn+=dt*speed*Math.PI/30000;else if(diff){turn+=dt*24*Math.PI/30000;relative+=dt*split*Math.PI/30000}else az+=dt*.00035}
+ if(playing){if(planet)turn+=dt*speed*Math.PI/30000;else if(diff){turn+=dt*24*Math.PI/30000;relative+=dt*split*Math.PI/30000}}
  if(diff)axle.rotation.x=turn;
  const f=+(car?mode!==0:mode===1),e=diff?separation:+(planet&&mode===2);
  focus=ease(focus,f);explode=ease(explode,e);yaw=ease(yaw,az,drag?65:145);pitch=ease(pitch,el,drag?65:145);z=ease(z,zoom,90);
@@ -237,7 +237,7 @@ function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
 new ResizeObserver(()=>{resize();clearDock()}).observe(canvas);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(stage);
 tabs.forEach((b,i)=>b.onclick=()=>car&&i===0?restore():select(i));
-action.onclick=()=>{if(planet&&speed===0){q("#setting").value=24;q("#setting").oninput();return}if(!car&&mode===2)select(1);play(!playing)};
+if(!car)action.onclick=()=>{if(planet&&speed===0){q("#setting").value=24;q("#setting").oninput();return}if(!car&&mode===2)select(1);play(!playing)};
 q('#home-view').onclick=restore;
 function magnify(v){zoom=Math.max(.65,Math.min(4,zoom*v));request()}
 tools[0].onclick=()=>magnify(.8);tools[1].onclick=()=>magnify(1.25);
@@ -285,7 +285,7 @@ function hit(e){
 }
 canvas.onpointerdown=e=>{
  if(!e.isPrimary)return;
- if(car)play(false);canvas.setPointerCapture(e.pointerId);
+ canvas.setPointerCapture(e.pointerId);
  drag={x:e.clientX,y:e.clientY,az:yaw,el:pitch};
 };
 canvas.onpointermove=e=>{
@@ -306,5 +306,23 @@ canvas.onpointerup=e=>{
 };
 canvas.onlostpointercapture=()=>drag=null;
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>{const k=+a.dataset.go;select(k===3?1:k);if(k===3)play(true)});
+let sweep=0;
+const restOrbit=idleOrbit(stage,delta=>{
+ if(drag)return;
+ // Keep the isolated cross section within the close-up framing.
+ if(car&&mode===2){
+  const before=Math.sin(sweep);sweep+=delta*2;
+  az+=.14*(Math.sin(sweep)-before);
+ }else az+=delta;
+ request();
+},car?action:null);
+stage.addEventListener('keydown',e=>{
+ if(e.target!==canvas||e.ctrlKey||e.metaKey)return;
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')az+=e.key==='ArrowLeft'?-.12:.12;
+ else el=Math.min(1.57,Math.max(-1.57,el+(e.key==='ArrowUp'?.12:-.12)));
+ request();
+});
 play(false);select(diff?1:0,true);resize();
 })().catch(err=>{console.error(err);document.querySelector('#field-key').textContent='3D preview unavailable in this browser.'})
