@@ -51,3 +51,17 @@
  #bending>div{font-size:14px}
  .lab .lab-top:first-child:not(.controls div){margin:12px 12px 0;font-size:13px}
 }
+.lab #fields{display:flex;align-self:center;padding:3px;background:var(--glass);border-radius:28px;margin:10px 0 0;max-width:98%}
+.lab #fields button{background:transparent;font-size:14px;min-width:0;padding:0 13px;min-height:36px}
+.lab #fields button:hover{color:var(--link)}
+.lab #fields button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lab #scale{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;padding:4px 12px 12px;font-variant-numeric:tabular-nums}
+#scale i{height:7px;flex:1;max-width:155px;border-radius:6px;background:linear-gradient(90deg,#061978,#03baf7,#17d990,#ffd60f,#f71908)}
+#scale strong{font-weight:550}
+@container(max-width:485px){
+ .lab #fields button{padding:0 1.8cqw;font-size:clamp(11px,3.6cqw,14px)}
+ .lab #scale{gap:5px;font-size:clamp(11px,3.3cqw,13px)}
+}
+@media(max-width:840px){.lab .arm-stage:not(.is-full){min-height:clamp(390px,88vw,505px)}}
+@media(max-height:450px){.lab .arm-stage.is-full .lab-top{margin-top:3px}.lab .is-full #fields{margin-top:1px}.lab .is-full #scale{padding:2px 8px}}
+

@@ -69,7 +69,7 @@ load(0);select(0);
 const canvas=$('#arm-model'),stage=$('#viewer-3d'),T=window.THREE;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}
-catch{canvas.hidden=$('#drive').hidden=stage.querySelector('figcaption').hidden=true;$('#backup').hidden=false;configure=c=>{$('#backup').src='assets/gear/'+c.id+'-stress.webp';$('#backup').alt=c.id+' equivalent stress'};return}
+catch{$('#fields').hidden=$('#scale').hidden=canvas.hidden=$('#drive').hidden=stage.querySelector('figcaption').hidden=true;$('#backup').hidden=false;configure=c=>{$('#backup').src='assets/gear/'+c.id+'-stress.webp';$('#backup').alt=c.id+' equivalent stress'};return}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-130,130,90,-90,1,1200);
 const pair=new T.Group();scene.add(pair);
@@ -77,69 +77,160 @@ scene.add(new T.HemisphereLight(0xf3f8ff,0x455474,.84));
 for(const [x,y,z,w] of [[-3,5,6,1.04],[4,1,3,.55],[3,-4,-2,.9]]){
  const l=new T.DirectionalLight(0xffffff,w);l.position.set(x,y,z);scene.add(l);
 }
-// Dimensionless involute profile. Scale XY by module and Z by the specified extrusion.
-function profile(z,angle){
- const A=angle*Math.PI/180,R=z/2,rb=R*Math.cos(A),root=R-1.25,outer=R+1;
- const shape=new T.Shape(),pitch=2*Math.PI/z,inv=Math.tan(A)-A;
- const flank=r=>{const t=Math.acos(Math.min(1,rb/r));return pitch/4+inv-Math.tan(t)+t};
- const low=Math.max(rb,root+.035);
- let first=true;
- function point(r,a){
-  const x=r*Math.cos(a),y=r*Math.sin(a);
-  if(first)shape.moveTo(x,y);else shape.lineTo(x,y);
-  first=false;
+// Pitch radius R and all cutter dimensions are in modules.
+// Roll a rack with a 0.25 m rounded tip against the pitch circle.
+// The envelope meets the involute where the tip normal reaches A.
+function outline(z,degrees){
+ const R=z/2,A=degrees*Math.PI/180,rb=R*Math.cos(A),half=Math.PI/z;
+ const xc=Math.PI/4+Math.tan(A)+.25/Math.cos(A),side=[];
+ for(let k=0;k<=12;k++){
+  const t=Math.PI/2+(A-Math.PI/2)*k/12;
+  const x=xc-.25*Math.cos(t), y=-1-.25*Math.sin(t), q=y/Math.tan(t);
+  side.push([Math.hypot(R+y,q),(x-q)/R+Math.atan2(q,R+y)]);
  }
- for(let j=0;j<z;j++){
-  const centre=j*pitch,base=flank(low);
-  point(root,centre-pitch/2);point(root,centre-base-.012);
-  for(let k=0;k<=9;k++){const r=low+(outer-low)*k/9;point(r,centre-flank(r))}
-  point(outer,centre);
-  for(let k=9;k>=0;k--){const r=low+(outer-low)*k/9;point(r,centre+flank(r))}
-  point(root,centre+base+.012);
+ const start=Math.acos(Math.min(1,rb/side[12][0])),end=Math.acos(rb/(R+1));
+ for(let k=1;k<=18;k++){
+  const t=k<=9?start+(A-start)*k/9:A+(end-A)*(k-9)/9;
+  side.push([rb/Math.cos(t),half/2+Math.tan(A)-A-Math.tan(t)+t]);
  }
- shape.closePath();
- const bore=new T.Path();bore.absarc(0,0,z*.2,0,Math.PI*2,true);shape.holes.push(bore);
- const geo=new T.ExtrudeGeometry(shape,{depth:1,curveSegments:56,bevelEnabled:true,bevelSegments:2,bevelThickness:.008,bevelSize:.009,steps:1});
- geo.translate(0,0,-.5);return geo;
+ const tip=side[side.length-1][1],one=[[R-1.25,-half]];
+ for(const [r,a] of side)one.push([r,-a]);
+ one.push([R+1,-tip/2],[R+1,0],[R+1,tip/2],...side.reverse());
+ return one;
 }
-const cache=new Map();
-const gears=[0xc48649,0x71869f].map(color=>{
- const mesh=new T.Mesh(undefined,new T.MeshPhongMaterial({color,shininess:42,specular:0x65717d}));
- pair.add(mesh);return mesh;
-});
-let m=3,b=15,angle,zoom=1,target=1,yaw=-.32,pitch=.53,az=yaw,el=pitch,phase=0,playing=false,drag,frame=0,last=0,visible=true;
-function request(){if(visible&&!frame)frame=requestAnimationFrame(draw)}
-configure=c=>{
- if(angle!==c.a){
-  angle=c.a;
-  if(!cache.has(angle))cache.set(angle,[profile(20,angle),profile(40,angle)]);
-  gears.forEach((mesh,j)=>mesh.geometry=cache.get(angle)[j]);
+// Corresponding rings keep the same vertex order throughout the angle change.
+function body(z){
+ const g=new T.BufferGeometry(),count=outline(z,20).length*z,indices=[];
+ const xyz=new T.BufferAttribute(new Float32Array(count*8*3),3);
+ g.setAttribute('position',xyz);
+ const rim=new Float32Array(count*8);
+ for(let n=0;n<count;n++)rim.set([1,0,1,0,1,1,1,1],n*8);
+ g.setAttribute('rim',new T.BufferAttribute(rim,1));
+ for(let j=0;j<count;j++){
+  const a=j*8,b=((j+1)%count)*8;
+  for(const [s,t] of [[0,1],[3,2],[4,5],[7,6]]){
+   indices.push(a+s,a+t,b+t,a+s,b+t,b+s);
+  }
  }
- target=1;request();
-};
+ g.setIndex(indices);
+ function update(deg){
+  const one=outline(z,deg);
+  let j=0;
+  for(let i=0;i<z;i++)for(const [r,a] of one){
+   const p=a+2*Math.PI*i/z+Math.PI/(2*z),x=Math.cos(p),y=Math.sin(p);
+   const u=z*.2;
+   // Face annuli, then outer wall and bore with separate normals.
+   xyz.setXYZ(j,u*x,u*y,.5);xyz.setXYZ(j+1,r*x,r*y,.5);
+   xyz.setXYZ(j+2,u*x,u*y,-.5);xyz.setXYZ(j+3,r*x,r*y,-.5);
+   xyz.setXYZ(j+4,r*x,r*y,.5);xyz.setXYZ(j+5,r*x,r*y,-.5);
+   xyz.setXYZ(j+6,u*x,u*y,.5);xyz.setXYZ(j+7,u*x,u*y,-.5);
+   j+=8;
+  }
+  xyz.needsUpdate=true;g.computeVertexNormals();
+ }
+ update(20);
+ return {g,update};
+}
+const weights=new T.Vector3(),goal=new T.Vector3();
+const geometry=[body(20),body(40)];
+const gears=[0xba793c,0x687e99].map((color,i)=>{
+ const material=new T.MeshPhongMaterial({color,shininess:34,specular:0x3d424c});
+ // Schematic contours at pitch engagement in module units. Peaks are read
+ // from the case table. These functions do not interpolate solver nodes.
+ material.extensions={derivatives:true};
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.fields={value:weights};
+  shader.uniforms.radiusSigned={value:i?-20:10};
+  shader.vertexShader='attribute float rim; varying float edgeFraction; varying vec3 localPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPoint=position;edgeFraction=rim;');
+  shader.fragmentShader=`varying float edgeFraction; varying vec3 localPoint;
+   uniform vec3 fields;
+   uniform float radiusSigned;
+   vec3 ramp(float v){
+    vec3 cold=mix(vec3(.024,.10,.47),vec3(.01,.73,.97),smoothstep(.0,.34,v));
+    vec3 warm=mix(vec3(.09,.85,.56),vec3(1.,.84,.06),smoothstep(.52,.78,v));
+    return mix(mix(cold,warm,smoothstep(.32,.53,v)),vec3(.97,.10,.03),smoothstep(.75,1.,v));
+   }
+  `+shader.fragmentShader.replace('#include <output_fragment>',`
+   vec2 p=localPoint.xy;
+   vec2 offset=p-vec2(radiusSigned,0.);
+   float d=length(offset);
+   float pin=step(0.,radiusSigned);
+   float edge=1.-smoothstep(0.,max(.002,fwidth(edgeFraction)*1.4),edgeFraction);
+   float stress=exp(-2.4*d)+.14*exp(-.65*d);
+   vec2 tooth=vec2(offset.x,offset.y)*sign(radiusSigned);
+   float rootZone=length((tooth-vec2(-1.25,1.48))*vec2(1.4,1.));
+   stress+=.145*exp(-2.1*rootZone*rootZone);
+   float bend=clamp((length(p)-8.)/13.,0.,1.);
+   float travel=mix(.32*exp(-.38*d)*bend,clamp(length(p)/11.-.43*exp(-.44*d),0.,1.),pin);
+   float pressure=sqrt(max(0.,1.-d*d*3.5));
+   vec3 tint=fields.x*ramp(min(1.,stress))+fields.y*ramp(travel)+fields.z*ramp(pressure);
+   float strength=dot(fields,vec3(1.));
+   outgoingLight=outgoingLight*(1.-strength)+tint*(.48+.52*abs(normal.z)) + vec3(.50,.68,.86)*edge*strength*.68;
+   #include <output_fragment>`);
+ };
+ const mesh=new T.Mesh(geometry[i].g,material);pair.add(mesh);return mesh;
+});
+let mode=0,focus=0,restPhase=0;
+let m=3,b=15,angle=20,zoom=1,target=1,yaw=-.32,pitch=.53,az=yaw,el=pitch,phase=0,playing=false,drag,frame=0,last=0,visible=true;
+function request(){if(visible&&!frame)frame=requestAnimationFrame(draw)}
+const tabs=[...$('#fields').children];
+function scaleInfo(){
+ const c=cases[chosen];
+ $('#metric').textContent=['20 / 40 teeth · 2:1 reduction','Stress · 2D','Deformation · 2D','Contact pressure · 3D'][mode];
+ $('#scale i').hidden=!mode;
+ $('#scale strong').textContent=['',c.vm.toFixed(2)+' MPa',c.u.toFixed(3)+' µm',c.mid.toFixed(2)+' MPa'][mode];
+}
+function drive(on){
+ playing=on;
+ press($('#drive'),on);
+ $('#drive').textContent=on?'Pause drive':'Play drive';
+ request();
+}
+function field(i){
+ mode=i;tabs.forEach((t,j)=>press(t,i===j));
+ if(i){
+  drive(false);
+  restPhase=Math.round(phase*10/Math.PI)*Math.PI/10;
+  az=yaw+Math.atan2(Math.sin(-.19-yaw),Math.cos(-.19-yaw));el=.24;
+ }
+ goal.set(+(i===1),+(i===2),+(i===3));
+ target=i===3?3.6:i===1?2.15:1;scaleInfo();request();
+}
+tabs.forEach((t,i)=>t.onclick=()=>field(i));
+configure=()=>{scaleInfo();request()};
 function draw(now){
  frame=0;if(!visible)return;
- const dt=Math.min(55,now-last||16);last=now;
- const mix=(v,w,s)=>reduce.matches||Math.abs(w-v)<.0001?w:v+(w-v)*(1-Math.exp(-dt/s));
+ const dt=last?Math.min(55,now-last):16;last=now;
+ let moving=false;
+ function mix(v,w,s){
+  if(reduce.matches||Math.abs(w-v)<.0001)return w;
+  moving=true;return v+(w-v)*(1-Math.exp(-dt/s));
+ }
  const c=cases[chosen];
- m=mix(m,c.m,185);b=mix(b,c.b,185);zoom=mix(zoom,target,96);
+ m=mix(m,c.m,160);b=mix(b,c.b,160);zoom=mix(zoom,target,140);
+ const next=mix(angle,c.a,125);
+ if(next!==angle){angle=next;geometry.forEach(g=>g.update(angle))}
  yaw=mix(yaw,az,80);pitch=mix(pitch,el,80);
- if(playing)phase+=dt*.00055;
+ if(playing)phase-=dt*.00055;
+ else if(mode)phase=mix(phase,restPhase,62);
+ for(const axis of ['x','y','z'])weights[axis]=mix(weights[axis],goal[axis],112);
+ focus=mix(focus,mode===1||mode===3?1:0,140);
  gears[0].position.x=-20*m;gears[1].position.x=10*m;
  gears.forEach(g=>g.scale.set(m,m,b));
- gears[0].rotation.z=phase-Math.PI/40;
- gears[1].rotation.z=-phase/2+Math.PI/80;
- pair.rotation.set(pitch,yaw,.23,'XYZ');
+ gears[0].rotation.z=phase;
+ gears[1].rotation.z=-phase/2;
+ pair.rotation.set(pitch,yaw,.20,'XYZ');
+ pair.position.set(10*m*focus,0,0).applyQuaternion(pair.quaternion);
  const ratio=canvas.clientWidth/Math.max(1,canvas.clientHeight);
- const h=Math.max(34*Math.max(m,3)/ratio,25*Math.max(m,3))/zoom;
+ const h=Math.max(34.5/ratio,25)*Math.max(m,3.38)/zoom;
  Object.assign(camera,{left:-h*ratio,right:h*ratio,top:h,bottom:-h});
  camera.position.z=500;camera.updateProjectionMatrix();renderer.render(scene,camera);
- if(playing||m!==c.m||b!==c.b||zoom!==target||yaw!==az||pitch!==el)request();
+ if(playing||moving)request();
 }
 function magnify(k){target=Math.min(4,Math.max(.68,target*k));request()}
 $('#plus').onclick=()=>magnify(1.23);$('#minus').onclick=()=>magnify(1/1.23);
-$('#reset').onclick=()=>{target=1;az=yaw+Math.atan2(Math.sin(-.32-yaw),Math.cos(-.32-yaw));el=.53;phase=0;request()};
-$('#drive').onclick=()=>{playing=!playing;press($('#drive'),playing);$('#drive').textContent=playing?'Pause drive':'Play drive';request()};
+$('#reset').onclick=()=>{field(0);target=1;az=yaw+Math.atan2(Math.sin(-.32-yaw),Math.cos(-.32-yaw));el=.53;phase=0;request()};
+$('#drive').onclick=()=>{if(mode)field(0);drive(!playing)};
 canvas.onpointerdown=e=>{
  if(!e.isPrimary)return;
  canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch};az=yaw;el=pitch;
