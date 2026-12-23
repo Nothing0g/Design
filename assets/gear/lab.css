@@ -65,3 +65,7 @@
 @media(max-width:840px){.lab .arm-stage:not(.is-full){min-height:clamp(390px,88vw,505px)}}
 @media(max-height:450px){.lab .arm-stage.is-full .lab-top{margin-top:3px}.lab .is-full #fields{margin-top:1px}.lab .is-full #scale{padding:2px 8px}}
 
+
+/* Keep WebGL buffer dimensions out of the grid's intrinsic sizing. */
+.lab .arm-stage{container-type:size}
+.lab #arm-model{contain:size;flex:1 1 0px}

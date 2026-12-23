@@ -133,17 +133,44 @@ function body(z){
 }
 const weights=new T.Vector3(),goal=new T.Vector3();
 const geometry=[body(20),body(40)];
+// Two neighbouring pairs can share the line of action. Lengths are in modules.
+const contacts=[10,-20].map(radius=>({radius,points:[new T.Vector4(),new T.Vector4()],share:new T.Vector2()}));
+function updateContact(phase,angle){
+ const a=angle*Math.PI/180,s=Math.sin(a),c=Math.cos(a),basePitch=Math.PI*c;
+ const reach=r=>Math.sqrt((r+1)**2-(r*c)**2)-r*s;
+ const entry=basePitch-reach(20),exit=reach(10);
+ const turn=-phase*10/Math.PI,run=(turn-Math.floor(turn))*basePitch;
+ // Smooth illustrative load transfer over the double-contact interval.
+ const u=Math.max(0,Math.min(1,(run-entry)/(exit-entry))),take=u*u*(3-2*u);
+ for(const {radius:r,points,share} of contacts){
+  share.set(1-take,take);
+  for(let i=0;i<2;i++){
+   const distance=run-i*basePitch;
+   const x=r+s*distance,y=-c*distance;
+   // Transform the common contact point into the rotating gear's local frame.
+   const rotation=phase*10/r,cs=Math.cos(rotation),sn=Math.sin(rotation);
+   const rootAngle=-distance/(r*c)-rotation+1.48/r;
+   const rootRadius=r-Math.sign(r)*1.25;
+   points[i].set(x*cs+y*sn,y*cs-x*sn,rootRadius*Math.cos(rootAngle),rootRadius*Math.sin(rootAngle));
+  }
+ }
+}
 const gears=[0xba793c,0x687e99].map((color,i)=>{
  const material=new T.MeshPhongMaterial({color,shininess:34,specular:0x3d424c});
- // Schematic contours at pitch engagement in module units. Peaks are read
+ // Schematic contours along the line of action in module units. Peaks are read
  // from the case table. These functions do not interpolate solver nodes.
  material.extensions={derivatives:true};
  material.onBeforeCompile=shader=>{
+  shader.uniforms.pairA={value:contacts[i].points[0]};
+  shader.uniforms.pairB={value:contacts[i].points[1]};
+  shader.uniforms.share={value:contacts[i].share};
   shader.uniforms.fields={value:weights};
   shader.uniforms.radiusSigned={value:i?-20:10};
   shader.vertexShader='attribute float rim; varying float edgeFraction; varying vec3 localPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPoint=position;edgeFraction=rim;');
   shader.fragmentShader=`varying float edgeFraction; varying vec3 localPoint;
    uniform vec3 fields;
+   uniform vec4 pairA,pairB;
+   uniform vec2 share;
    uniform float radiusSigned;
    vec3 ramp(float v){
     vec3 cold=mix(vec3(.024,.10,.47),vec3(.01,.73,.97),smoothstep(.0,.34,v));
@@ -152,17 +179,16 @@ const gears=[0xba793c,0x687e99].map((color,i)=>{
    }
   `+shader.fragmentShader.replace('#include <output_fragment>',`
    vec2 p=localPoint.xy;
-   vec2 offset=p-vec2(radiusSigned,0.);
-   float d=length(offset);
+   vec2 distances=vec2(length(p-pairA.xy),length(p-pairB.xy));
+   vec2 roots=vec2(length(p-pairA.zw),length(p-pairB.zw));
    float pin=step(0.,radiusSigned);
    float edge=1.-smoothstep(0.,max(.002,fwidth(edgeFraction)*1.4),edgeFraction);
-   float stress=exp(-2.4*d)+.14*exp(-.65*d);
-   vec2 tooth=vec2(offset.x,offset.y)*sign(radiusSigned);
-   float rootZone=length((tooth-vec2(-1.25,1.48))*vec2(1.4,1.));
-   stress+=.145*exp(-2.1*rootZone*rootZone);
+   vec2 amplitude=sqrt(share);
+   float stress=dot(amplitude,exp(-2.4*distances)+.14*exp(-.65*distances))
+                +.145*dot(share,exp(-2.1*roots*roots));
    float bend=clamp((length(p)-8.)/13.,0.,1.);
-   float travel=mix(.32*exp(-.38*d)*bend,clamp(length(p)/11.-.43*exp(-.44*d),0.,1.),pin);
-   float pressure=sqrt(max(0.,1.-d*d*3.5));
+   float travel=mix(.32*dot(share,exp(-.38*distances))*bend,clamp(length(p)/11.-.43*dot(share,exp(-.44*distances)),0.,1.),pin);
+   float pressure=dot(amplitude,sqrt(max(vec2(0.),1.-distances*distances*3.5)));
    vec3 tint=fields.x*ramp(min(1.,stress))+fields.y*ramp(travel)+fields.z*ramp(pressure);
    float strength=dot(fields,vec3(1.));
    outgoingLight=outgoingLight*(1.-strength)+tint*(.48+.52*abs(normal.z)) + vec3(.50,.68,.86)*edge*strength*.68;
@@ -170,7 +196,7 @@ const gears=[0xba793c,0x687e99].map((color,i)=>{
  };
  const mesh=new T.Mesh(geometry[i].g,material);pair.add(mesh);return mesh;
 });
-let mode=0,focus=0,restPhase=0;
+let mode=0,focus=0,userPaused=false;
 let m=3,b=15,angle=20,zoom=1,target=1,yaw=-.32,pitch=.53,az=yaw,el=pitch,phase=0,playing=false,drag,frame=0,last=0,visible=true;
 function request(){if(visible&&!frame)frame=requestAnimationFrame(draw)}
 const tabs=[...$('#fields').children];
@@ -189,8 +215,7 @@ function drive(on){
 function field(i){
  mode=i;tabs.forEach((t,j)=>press(t,i===j));
  if(i){
-  drive(false);
-  restPhase=Math.round(phase*10/Math.PI)*Math.PI/10;
+  if((i===1||i===3)&&!userPaused&&!reduce.matches)drive(true);
   az=yaw+Math.atan2(Math.sin(-.19-yaw),Math.cos(-.19-yaw));el=.24;
  }
  goal.set(+(i===1),+(i===2),+(i===3));
@@ -212,7 +237,7 @@ function draw(now){
  if(next!==angle){angle=next;geometry.forEach(g=>g.update(angle))}
  yaw=mix(yaw,az,80);pitch=mix(pitch,el,80);
  if(playing)phase-=dt*.00055;
- else if(mode)phase=mix(phase,restPhase,62);
+ updateContact(phase,angle);
  for(const axis of ['x','y','z'])weights[axis]=mix(weights[axis],goal[axis],112);
  focus=mix(focus,mode===1||mode===3?1:0,140);
  gears[0].position.x=-20*m;gears[1].position.x=10*m;
@@ -230,7 +255,7 @@ function draw(now){
 function magnify(k){target=Math.min(4,Math.max(.68,target*k));request()}
 $('#plus').onclick=()=>magnify(1.23);$('#minus').onclick=()=>magnify(1/1.23);
 $('#reset').onclick=()=>{field(0);target=1;az=yaw+Math.atan2(Math.sin(-.32-yaw),Math.cos(-.32-yaw));el=.53;phase=0;request()};
-$('#drive').onclick=()=>{if(mode)field(0);drive(!playing)};
+$('#drive').onclick=()=>{userPaused=playing;drive(!playing)};
 canvas.onpointerdown=e=>{
  if(!e.isPrimary)return;
  canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch};az=yaw;el=pitch;
