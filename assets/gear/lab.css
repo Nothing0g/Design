@@ -18,7 +18,7 @@
 .controls{align-self:center}
 #params>div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:18px}
 #params span{grid-column:1/-1;margin-bottom:3px}
-#params button,#plotModes button,#loads button,#plotCase{background:var(--soft);color:var(--ink);padding:10px 6px;min-height:42px;border-radius:30px;transition:background .2s,color .2s;font-size:14px}
+#params button,#plotModes button,#loads button,#plotCase,#dimension{background:var(--soft);color:var(--ink);padding:10px 6px;min-height:42px;border-radius:30px;transition:background .2s,color .2s;font-size:14px}
 :is(#params,#plotModes,#loads) button:hover{background:var(--line)}
 :is(#params,#plotModes,#loads) button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .readouts{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:18px;margin-top:22px;font-size:14px;color:var(--sub)}
@@ -34,7 +34,7 @@
 .plot-head,#bending{font-size:16px}
 #plotModes,#loads{display:flex;gap:4px}
 #plotModes button,#loads button{padding-inline:clamp(10px,1.35vw,25px)}
-#plotCase{border:1px solid var(--line);font-family:inherit;padding-inline:14px}
+#plotCase,#dimension{border:1px solid var(--line);font-family:inherit;padding-inline:14px}
 #plot{display:block;width:100%;height:clamp(210px,35vw,530px);object-fit:contain;border-radius:12px;background:white;cursor:zoom-in}
 #bending>div{display:grid;grid-template-columns:4em 1fr 6em;gap:10px;margin-top:15px;align-items:center;text-align:right}
 #bending i{background:var(--soft);border-radius:10px;overflow:hidden}

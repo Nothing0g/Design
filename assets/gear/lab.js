@@ -1,16 +1,18 @@
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s), reduce=matchMedia('(prefers-reduced-motion:reduce)');
-// Tables 4.1, 6.5, 6.6 and 6.7. Pressures and stresses in MPa, travel in micrometres.
+// Revised report tables 6.5–6.8. D-series 3D runs and original 2D slices.
+// Pressure and stress in MPa, travel in micrometres.
+const gearAssets=new URL('.',document.currentScript.src);
 const cases=[
- [3,20,15,491.79,498.94,475.05,38.07,285.64,4.589],
- [2,20,15,737.68,697.50,714.92,81.87,430.03,6.685],
- [4,20,15,368.84,375.06,356.83,22.38,212.03,3.509],
- [3,22.5,15,468.89,480.29,454.72,31.61,274.32,4.447],
- [3,25,15,450.49,458.30,438.75,27.93,263.40,4.346],
- [3,20,10,602.32,610.30,589.06,57.19,349.14,6.786],
- [3,20,20,425.90,432.94,408.99,29.10,244.81,3.476]
-].map(([m,a,b,h,p,mid,root,vm,u],i)=>({m,a,b,h,p,mid,root,vm,u,id:'G'+(i+1),
+ [3,20,15,491.79,498.94,485.44,36.87,306.55,4.532,444.00,492.54,285.64,4.589],
+ [2,20,15,737.68,697.50,732.34,83.04,462.93,6.568,674.99,739.28,430.03,6.685],
+ [4,20,15,368.84,375.06,365.13,21.12,228.19,3.483,330.25,369.15,212.03,3.509],
+ [3,22.5,15,468.89,480.29,464.75,33.73,296.39,4.396,423.91,470.40,274.32,4.447],
+ [3,25,15,450.49,458.30,444.74,30.60,284.62,4.307,400.99,452.40,263.40,4.346],
+ [3,20,10,602.32,610.30,608.74,55.93,376.71,6.749,551.03,615.01,349.14,6.786],
+ [3,20,20,425.90,432.94,434.42,27.47,310.14,3.437,404.28,442.66,244.81,3.476]
+].map(([m,a,b,h,p,mid,root,vm,u,end,peak,vm2,u2],i)=>({m,a,b,h,p,mid,root,vm,u,end,peak,vm2,u2,id:'G'+(i+1),
  label:['Reference','2 mm module','4 mm module','22.5° angle','25° angle','10 mm width','20 mm width'][i]}));
 let chosen=0,plot=0,configure=()=>{};
 const buttons=[],rows=[],modes=[...$('#plotModes').children];
@@ -39,8 +41,11 @@ cases.forEach((c,i)=>{
 function showPlot(){
  const c=cases[chosen],key=['pressure','stress','travel'][plot];
  modes.forEach((b,i)=>press(b,i===plot));
- const url='assets/gear/'+c.id+'-'+key+'.webp';
- const legend=[c.p.toFixed(2)+' MPa peak nodal mean · Hertz '+c.h.toFixed(2)+' MPa',c.vm.toFixed(2)+' MPa peak equivalent stress',c.u.toFixed(3)+' µm maximum displacement · plot units in mm'][plot];
+ const full=$('#dimension').value==='3';
+ const url=new URL(c.id+(full?'D':'')+'-'+key+(full&&!plot?'.svg':'.webp'),gearAssets).href;
+ const pressure=full?'Centre '+c.mid.toFixed(2)+' · Ends '+c.end.toFixed(2)+' · Highest averaged pressure '+c.peak.toFixed(2)+' MPa':c.p.toFixed(2)+' MPa peak nodal mean · Hertz '+c.h.toFixed(2)+' MPa';
+ const legend=[pressure,(full?c.vm:c.vm2).toFixed(2)+' MPa peak equivalent stress',(full?c.u:c.u2).toFixed(3)+' µm maximum displacement · plot units in mm'][plot];
+ $('#plotNote').textContent=plot?'Select the ANSYS image to enlarge it. The legend above uses the full nodal results. The displayed range can differ from those values.':full?'The dot marks the centre. Each point shows the highest averaged pressure at that position across the tooth face. The maximum falls between the centre and an edge.':'This slice follows the narrow contact strip across the tooth profile. The blue points show the simulation and the orange curve shows the Hertz calculation.';
  $('#plot').alt=c.id+' '+key+' · '+legend;
  $('#original').href=$('#plot').src=url;$('#legend').textContent=c.id+' · '+legend;
 }
@@ -51,9 +56,10 @@ function select(i){
  $('#case').textContent=c.id+' · '+30*c.m+' mm centres';
  $('#pressure').textContent=c.mid.toFixed(2)+' MPa';
  $('#tension').textContent=c.root.toFixed(2)+' MPa';
- $('#delta').textContent=c.id+' · The 3D mid-face pressure is '+((1-c.mid/c.h)*100).toFixed(2)+'% below Hertz. The plane-strain peak nodal mean is '+c.p.toFixed(2)+' MPa.';
+ $('#delta').textContent=c.id+' · The 3D mid-face pressure is '+(Math.abs(1-c.mid/c.h)*100).toFixed(2)+'% '+(c.mid>c.h?'above':'below')+' Hertz. The 2D averaged peak is '+c.p.toFixed(2)+' MPa.';
  $('#plotCase').value=i;showPlot();configure(c);
 }
+$('#dimension').onchange=showPlot;
 $('#plotCase').onchange=e=>select(+e.target.value);
 modes.forEach((b,i)=>b.onclick=()=>{plot=i;showPlot()});
 $('#reference').onclick=()=>select(0);
@@ -69,7 +75,7 @@ load(0);select(0);
 const canvas=$('#arm-model'),stage=$('#viewer-3d'),T=window.THREE;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}
-catch{$('#fields').hidden=$('#scale').hidden=canvas.hidden=$('#drive').hidden=stage.querySelector('figcaption').hidden=true;$('#backup').hidden=false;configure=c=>{$('#backup').src='assets/gear/'+c.id+'-stress.webp';$('#backup').alt=c.id+' equivalent stress'};return}
+catch{$('#fields').hidden=$('#scale').hidden=canvas.hidden=$('#drive').hidden=stage.querySelector('figcaption').hidden=true;$('#backup').hidden=false;configure=c=>{$('#backup').src=new URL(c.id+'D-stress.webp',gearAssets).href;$('#backup').alt=c.id+' equivalent stress'};return}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-130,130,90,-90,1,1200);
 const pair=new T.Group();scene.add(pair);
@@ -202,7 +208,7 @@ function request(){if(visible&&!frame)frame=requestAnimationFrame(draw)}
 const tabs=[...$('#fields').children];
 function scaleInfo(){
  const c=cases[chosen];
- $('#metric').textContent=['20 / 40 teeth · 2:1 reduction','Stress · 2D','Deformation · 2D','Contact pressure · 3D'][mode];
+ $('#metric').textContent=['20 / 40 teeth · 2:1 reduction','Stress · 3D','Deformation · 3D','Contact pressure · 3D'][mode];
  $('#scale i').hidden=!mode;
  $('#scale strong').textContent=['',c.vm.toFixed(2)+' MPa',c.u.toFixed(3)+' µm',c.mid.toFixed(2)+' MPa'][mode];
 }
