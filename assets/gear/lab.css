@@ -69,3 +69,30 @@
 /* Keep WebGL buffer dimensions out of the grid's intrinsic sizing. */
 .lab .arm-stage{container-type:size}
 .lab #arm-model{contain:size;flex:1 1 0px}
+
+.lab #mesh{margin-left:auto}
+.lab #probe-pin,.lab #insetLabel{position:absolute;pointer-events:none;z-index:2}
+#probe-pin{width:15px;height:15px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #152338,inset 0 0 0 1px #152338}
+#insetLabel{right:0;background:#e2eaf2;color:#142337;font-size:11px;padding:2px 8px;border-radius:0 0 0 8px}
+#gear-readout{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 16px;gap:5px;font-size:13px;font-variant-numeric:tabular-nums}
+#gear-readout span{display:block}
+#gear-readout button{padding:0 10px;min-height:32px;font-size:12px}
+#gear-readout>div:last-child{display:flex;gap:4px}
+.lab #scale i{background:linear-gradient(90deg,#143b94,#009ce4,#18c2a2,#f9d646,#ec442e);max-width:220px}
+.lab .arm-stage:not(.is-full):has(#gear-readout:not([hidden])){min-height:530px}
+.lab #fields button{padding-inline:min(2cqw,12px)}
+.lab #arm-model{filter:none}
+@container(max-width:500px){
+ .lab #fields button{padding-inline:1.26cqw;font-size:clamp(10px,3.32cqw,14px)}
+ .lab .lab-top{gap:4px}
+ .lab .lab-top button{padding-inline:8px;font-size:12px}
+ .lab #case{font-size:11px}
+ #gear-readout{padding:6px 10px;font-size:12px}
+}
+@media(max-height:480px){.lab .arm-stage.is-full #gear-readout{padding:0 10px;font-size:11px}.lab .is-full #gear-readout span{display:inline-block;margin-left:6px}}
+
+.lab #fields{flex-shrink:0}
+.lab #gear-readout{font-variant-numeric:tabular-nums;line-height:1.45}
+.lab #coords{font-size:11px}
+.lab #insetLabel{border-radius:0 0 0 8px}
+@container(max-width:360px){.lab .lab-top:first-child:not(.controls div){margin:8px 6px 0}.lab .lab-top button{min-height:32px;padding:0 6px;font-size:11px}}

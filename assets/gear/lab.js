@@ -75,193 +75,260 @@ load(0);select(0);
 const canvas=$('#arm-model'),stage=$('#viewer-3d'),T=window.THREE;
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}
-catch{$('#fields').hidden=$('#scale').hidden=canvas.hidden=$('#drive').hidden=stage.querySelector('figcaption').hidden=true;$('#backup').hidden=false;configure=c=>{$('#backup').src=new URL(c.id+'D-stress.webp',gearAssets).href;$('#backup').alt=c.id+' equivalent stress'};return}
+catch{$('#mesh').hidden=true;$('#fields').hidden=$('#scale').hidden=canvas.hidden=$('#drive').hidden=stage.querySelector('figcaption').hidden=true;$('#backup').hidden=false;configure=c=>{$('#backup').src=new URL(c.id+'D-stress.webp',gearAssets).href;$('#backup').alt=c.id+' equivalent stress'};return}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-130,130,90,-90,1,1200);
-const pair=new T.Group();scene.add(pair);
+
 scene.add(new T.HemisphereLight(0xf3f8ff,0x455474,.84));
 for(const [x,y,z,w] of [[-3,5,6,1.04],[4,1,3,.55],[3,-4,-2,.9]]){
  const l=new T.DirectionalLight(0xffffff,w);l.position.set(x,y,z);scene.add(l);
 }
-// Pitch radius R and all cutter dimensions are in modules.
-// Roll a rack with a 0.25 m rounded tip against the pitch circle.
-// The envelope meets the involute where the tip normal reaches A.
-function outline(z,degrees){
- const R=z/2,A=degrees*Math.PI/180,rb=R*Math.cos(A),half=Math.PI/z;
- const xc=Math.PI/4+Math.tan(A)+.25/Math.cos(A),side=[];
- for(let k=0;k<=12;k++){
-  const t=Math.PI/2+(A-Math.PI/2)*k/12;
-  const x=xc-.25*Math.cos(t), y=-1-.25*Math.sin(t), q=y/Math.tan(t);
-  side.push([Math.hypot(R+y,q),(x-q)/R+Math.atan2(q,R+y)]);
- }
- const start=Math.acos(Math.min(1,rb/side[12][0])),end=Math.acos(rb/(R+1));
- for(let k=1;k<=18;k++){
-  const t=k<=9?start+(A-start)*k/9:A+(end-A)*(k-9)/9;
-  side.push([rb/Math.cos(t),half/2+Math.tan(A)-A-Math.tan(t)+t]);
- }
- const tip=side[side.length-1][1],one=[[R-1.25,-half]];
- for(const [r,a] of side)one.push([r,-a]);
- one.push([R+1,-tip/2],[R+1,0],[R+1,tip/2],...side.reverse());
- return one;
-}
-// Corresponding rings keep the same vertex order throughout the angle change.
-function body(z){
- const g=new T.BufferGeometry(),count=outline(z,20).length*z,indices=[];
- const xyz=new T.BufferAttribute(new Float32Array(count*8*3),3);
- g.setAttribute('position',xyz);
- const rim=new Float32Array(count*8);
- for(let n=0;n<count;n++)rim.set([1,0,1,0,1,1,1,1],n*8);
- g.setAttribute('rim',new T.BufferAttribute(rim,1));
- for(let j=0;j<count;j++){
-  const a=j*8,b=((j+1)%count)*8;
-  for(const [s,t] of [[0,1],[3,2],[4,5],[7,6]]){
-   indices.push(a+s,a+t,b+t,a+s,b+t,b+s);
+// D-series surface export. The ten-word header contains the vertex count,
+// triangle and quad counts, then indices for SEQV, USUM, PRES, root S1 and centre PRES.
+// Each row holds signed node ID (positive pinion), XYZ, SEQV, UX/UY/UZ, USUM, PRES, S1.
+const V=T.Vector3, group=new T.Group(), ray=new T.Raycaster(), ndc=new T.Vector2();
+scene.add(group);
+const tabs=[...$('#fields').children],pin=$('#probe-pin'),probe=$('#gear-readout'),wire=$('#mesh');
+let mode=0,model,version=0,playing=false,lines=false,phase=0,drag,shown=true,frame=0,last=0;
+let yaw=-.32,pitch=.53,az=yaw,el=pitch,roll=.2,selected=-1,zoom=1,target=1,span=85,warp=1;
+const centre=new V(),cache=new Map();
+
+const gradient=['#143b94','#009ce4','#18c2a2','#f9d646','#ec442e'];
+function request(){if(shown&&!frame)frame=requestAnimationFrame(draw)}
+function read(buffer,c){
+ const header=new Uint32Array(buffer,0,10),n=header[0],data=new Float32Array(buffer,40,n*11);
+ let offset=40+n*44;
+ const surfaces=[[],[],[],[],[]];
+ for(let g=1;g<=4;g++){
+  const size=g===1?3:4,idx=new Uint16Array(buffer,offset,header[g]*size);
+  offset+=idx.byteLength;
+  for(let i=0;i<idx.length;i+=size){
+   const face=idx.subarray(i,i+size);
+   if(g<=2){
+    surfaces[0].push(face);
+    surfaces[data[face[0]*11]>0?1:2].push(face);
+   }else surfaces[g].push(face);
   }
  }
- g.setIndex(indices);
- function update(deg){
-  const one=outline(z,deg);
-  let j=0;
-  for(let i=0;i<z;i++)for(const [r,a] of one){
-   const p=a+2*Math.PI*i/z+Math.PI/(2*z),x=Math.cos(p),y=Math.sin(p);
-   const u=z*.2;
-   // Face annuli, then outer wall and bore with separate normals.
-   xyz.setXYZ(j,u*x,u*y,.5);xyz.setXYZ(j+1,r*x,r*y,.5);
-   xyz.setXYZ(j+2,u*x,u*y,-.5);xyz.setXYZ(j+3,r*x,r*y,-.5);
-   xyz.setXYZ(j+4,r*x,r*y,.5);xyz.setXYZ(j+5,r*x,r*y,-.5);
-   xyz.setXYZ(j+6,u*x,u*y,.5);xyz.setXYZ(j+7,u*x,u*y,-.5);
-   j+=8;
-  }
-  xyz.needsUpdate=true;g.computeVertexNormals();
- }
- update(20);
- return {g,update};
-}
-const weights=new T.Vector3(),goal=new T.Vector3();
-const geometry=[body(20),body(40)];
-// Two neighbouring pairs can share the line of action. Lengths are in modules.
-const contacts=[10,-20].map(radius=>({radius,points:[new T.Vector4(),new T.Vector4()],share:new T.Vector2()}));
-function updateContact(phase,angle){
- const a=angle*Math.PI/180,s=Math.sin(a),c=Math.cos(a),basePitch=Math.PI*c;
- const reach=r=>Math.sqrt((r+1)**2-(r*c)**2)-r*s;
- const entry=basePitch-reach(20),exit=reach(10);
- const turn=-phase*10/Math.PI,run=(turn-Math.floor(turn))*basePitch;
- // Smooth illustrative load transfer over the double-contact interval.
- const u=Math.max(0,Math.min(1,(run-entry)/(exit-entry))),take=u*u*(3-2*u);
- for(const {radius:r,points,share} of contacts){
-  share.set(1-take,take);
-  for(let i=0;i<2;i++){
-   const distance=run-i*basePitch;
-   const x=r+s*distance,y=-c*distance;
-   // Transform the common contact point into the rotating gear's local frame.
-   const rotation=phase*10/r,cs=Math.cos(rotation),sn=Math.sin(rotation);
-   const rootAngle=-distance/(r*c)-rotation+1.48/r;
-   const rootRadius=r-Math.sign(r)*1.25;
-   points[i].set(x*cs+y*sn,y*cs-x*sn,rootRadius*Math.cos(rootAngle),rootRadius*Math.sin(rootAngle));
-  }
- }
-}
-const gears=[0xba793c,0x687e99].map((color,i)=>{
- const material=new T.MeshPhongMaterial({color,shininess:34,specular:0x3d424c});
- // Schematic contours along the line of action in module units. Peaks are read
- // from the case table. These functions do not interpolate solver nodes.
- material.extensions={derivatives:true};
- material.onBeforeCompile=shader=>{
-  shader.uniforms.pairA={value:contacts[i].points[0]};
-  shader.uniforms.pairB={value:contacts[i].points[1]};
-  shader.uniforms.share={value:contacts[i].share};
-  shader.uniforms.fields={value:weights};
-  shader.uniforms.radiusSigned={value:i?-20:10};
-  shader.vertexShader='attribute float rim; varying float edgeFraction; varying vec3 localPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPoint=position;edgeFraction=rim;');
-  shader.fragmentShader=`varying float edgeFraction; varying vec3 localPoint;
-   uniform vec3 fields;
-   uniform vec4 pairA,pairB;
-   uniform vec2 share;
-   uniform float radiusSigned;
-   vec3 ramp(float v){
-    vec3 cold=mix(vec3(.024,.10,.47),vec3(.01,.73,.97),smoothstep(.0,.34,v));
-    vec3 warm=mix(vec3(.09,.85,.56),vec3(1.,.84,.06),smoothstep(.52,.78,v));
-    return mix(mix(cold,warm,smoothstep(.32,.53,v)),vec3(.97,.10,.03),smoothstep(.75,1.,v));
+ if(offset!==buffer.byteLength)throw Error('Incomplete mesh');
+ const parts=surfaces.map(faces=>{
+  const tri=[],opposite=[],edges=[],seen=new Set(),nodes=new Set();
+  for(const f of faces){
+   tri.push(f[0],f[1],f[2]);opposite.push(f[3]??f[0]);if(f.length===4)opposite.push(f[1]);
+   if(f.length===4)tri.push(f[0],f[2],f[3]);
+   // Draw only the source element edges. A rendered quad has no diagonal in the mesh.
+   for(let j=0;j<f.length;j++){
+    const a=f[j],b=f[(j+1)%f.length],k=Math.min(a,b)*n+Math.max(a,b);
+    nodes.add(a);
+    if(!seen.has(k)){seen.add(k);edges.push(a,b)}
    }
-  `+shader.fragmentShader.replace('#include <output_fragment>',`
-   vec2 p=localPoint.xy;
-   vec2 distances=vec2(length(p-pairA.xy),length(p-pairB.xy));
-   vec2 roots=vec2(length(p-pairA.zw),length(p-pairB.zw));
-   float pin=step(0.,radiusSigned);
-   float edge=1.-smoothstep(0.,max(.002,fwidth(edgeFraction)*1.4),edgeFraction);
-   vec2 amplitude=sqrt(share);
-   float stress=dot(amplitude,exp(-2.4*distances)+.14*exp(-.65*distances))
-                +.145*dot(share,exp(-2.1*roots*roots));
-   float bend=clamp((length(p)-8.)/13.,0.,1.);
-   float travel=mix(.32*dot(share,exp(-.38*distances))*bend,clamp(length(p)/11.-.43*dot(share,exp(-.44*distances)),0.,1.),pin);
-   float pressure=dot(amplitude,sqrt(max(vec2(0.),1.-distances*distances*3.5)));
-   vec3 tint=fields.x*ramp(min(1.,stress))+fields.y*ramp(travel)+fields.z*ramp(pressure);
-   float strength=dot(fields,vec3(1.));
-   outgoingLight=outgoingLight*(1.-strength)+tint*(.48+.52*abs(normal.z)) + vec3(.50,.68,.86)*edge*strength*.68;
-   #include <output_fragment>`);
- };
- const mesh=new T.Mesh(geometry[i].g,material);pair.add(mesh);return mesh;
-});
-let mode=0,focus=0,userPaused=false;
-let m=3,b=15,angle=20,zoom=1,target=1,yaw=-.32,pitch=.53,az=yaw,el=pitch,phase=0,playing=false,drag,frame=0,last=0,visible=true;
-function request(){if(visible&&!frame)frame=requestAnimationFrame(draw)}
-const tabs=[...$('#fields').children];
-function scaleInfo(){
- const c=cases[chosen];
- $('#metric').textContent=['20 / 40 teeth · 2:1 reduction','Stress · 3D','Deformation · 3D','Contact pressure · 3D'][mode];
- $('#scale i').hidden=!mode;
- $('#scale strong').textContent=['',c.vm.toFixed(2)+' MPa',c.u.toFixed(3)+' µm',c.mid.toFixed(2)+' MPa'][mode];
+  }
+  return {tri,edges,nodes,opposite};
+ });
+ const peaks=Array.from(header.slice(5));
+ [c.vm,c.u,c.peak,c.root,c.mid].forEach((v,j)=>{
+  const a=data[11*peaks[j]+[4,8,9,10,9][j]]*(j===1?1000:1);
+  if(Math.abs(a-v)>.0052)throw Error('Unexpected case data');
+ });
+ return {n,c,data,parts,peaks};
 }
-function drive(on){
- playing=on;
- press($('#drive'),on);
- $('#drive').textContent=on?'Pause drive':'Play drive';
+async function fetchRun(c){
+ const response=await fetch(new URL(c.id+'D.bin',gearAssets));
+ if(!response.ok)throw Error('Missing mesh');
+ const buf=await response.arrayBuffer();
+ const plain=new Uint8Array(buf)[0]===31?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():buf;
+ return read(plain,c);
+}
+const material=new T.ShaderMaterial({
+ side:T.DoubleSide,
+ uniforms:{ramp:{value:gradient.map(hex=>new T.Vector3(...[1,3,5].map(j=>parseInt(hex.slice(j,j+2),16)/255)))}},
+ vertexShader:'attribute float value; varying float v; void main(){v=value;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform vec3 ramp[5]; varying float v;
+ void main(){float f=clamp(v,0.,1.)*4.;
+ vec3 c=f<1.?mix(ramp[0],ramp[1],f):f<2.?mix(ramp[1],ramp[2],f-1.):f<3.?mix(ramp[2],ramp[3],f-2.):mix(ramp[3],ramp[4],f-3.);
+ gl_FragColor=vec4(c,1.);}`
+});
+const meshInk=new T.LineBasicMaterial({color:0x081727,transparent:true,opacity:.49,depthWrite:false});
+const alloy=[0xbc8045,0x72869c].map(color=>new T.MeshPhongMaterial({color,side:T.DoubleSide,flatShading:true,shininess:20}));
+for(const mat of [material,...alloy])Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+function surface(run,index,mat,cx=0){
+ const geo=new T.BufferGeometry(),edge=new T.BufferGeometry(),part=run.parts[index];
+ const pos=new T.BufferAttribute(new Float32Array(3*run.n),3);
+ for(let i=0;i<run.n;i++)pos.setXYZ(i,run.data[11*i+1]-cx,run.data[11*i+2],run.data[11*i+3]);
+ geo.userData.opposite=part.opposite;geo.setAttribute('position',pos);geo.setIndex(part.tri);
+ edge.setAttribute('position',pos);edge.setIndex(part.edges);
+ const obj=new T.Mesh(geo,mat),net=new T.LineSegments(edge,meshInk);
+ obj.position.x=cx;obj.add(net);net.visible=lines;
+ obj.frustumCulled=net.frustumCulled=false;
+ return obj;
+}
+function dispose(obj){if(obj)obj.traverse(o=>o.geometry?.dispose())}
+function resetModel(){
+ group.clear();if(!model)return;
+ group.add(...model.gears);centre.set(10*model.c.m,0,0);
+ span=34*model.c.m;roll=.2;target=zoom=1;az=yaw=-.32;el=pitch=.53;
+}
+function number(v){const factor=mode===2?1000:100;return (Math.sign(v)*Math.round(Math.abs(+v.toFixed(4))*factor+1e-8)/factor).toFixed(mode===2?3:2)}
+function labelNode(){
+ if(!mode||!model||selected<0)return;
+ const i=selected*11,d=model.data;
+ $('#sample').textContent='Node '+Math.abs(d[i])+' · '+number(model.val[selected])+unit();
+ $('#coords').textContent='Initial XYZ (mm)  '+[1,2,3].map(k=>d[i+k].toFixed(4)).join('  /  ');
+}
+function unit(){return mode===2?' µm':' MPa'}
+function focusNode(n,close){
+ if(!model||!mode)return;
+ selected=n;labelNode();
+ centre.fromBufferAttribute(model.field.geometry.attributes.position,n);
+ const c=model.c;
+ span=close?[0,.22*c.m,5*c.m,.22*c.m,1.15*c.m][mode]:34*c.m;
+ target=zoom=1;
+ yaw=az=0;roll=0;pitch=el=Math.PI;
+ if(mode===2){pitch=el=.14;yaw=az=1.38}
+ if(mode===3){pitch=el=Math.PI/2;roll=c.a*Math.PI/180}
+ if(mode===4){pitch=el=Math.PI/2;roll=.45}
  request();
 }
+function fit(){
+ if(!model)return;
+ if(!mode)resetModel();
+ else{
+  focusNode(model.peaks[mode-1],false);
+  const c=model.c;
+  if(mode<3){centre.set(10*c.m,0,0);pitch=el=mode===1?Math.PI:.4;az=yaw=0}
+  else{const box=new T.Box3();const pt=new V();for(const i of model.parts[mode].nodes)box.expandByPoint(pt.fromBufferAttribute(model.field.geometry.attributes.position,i));
+   box.getCenter(centre);span=box.getSize(pt).length()*.56}
+ }
+ request();
+}
+function result(){
+ const {data:d,n,parts,peaks}=model;
+ const part=mode<3?0:mode;
+ const obj=surface(model,part,material),positions=obj.geometry.attributes.position;
+ const values=model.val=new Float32Array(n);
+ let low=0;
+ for(const i of parts[part].nodes){
+  const j=11*i;
+  values[i]=mode===1?d[j+4]:mode===2?d[j+8]*1000:mode===3?d[j+9]:d[j+10];
+  if(mode===2)positions.setXYZ(i,d[j+1]+warp*d[j+5],d[j+2]+warp*d[j+6],d[j+3]+warp*d[j+7]);
+  low=Math.min(low,values[i]);
+ }
+ const high=values[peaks[mode-1]];
+ obj.geometry.setAttribute('value',new T.BufferAttribute(values.map(v=>(v-low)/(high-low)),1));
+ model.field=obj;group.add(obj);
+ $('#metric').textContent=number(low);
+ $('#scale strong').textContent=number(high)+unit();
+ $('#quantity').textContent=['','Equivalent stress','Total displacement','Pinion flank · nodal mean','Pinion fillets · principal stress'][mode];
+ focusNode(peaks[mode-1],true);
+}
+const inset=new T.Scene(),miniCamera=new T.OrthographicCamera(-1,1,1,-1,1,1200);
+miniCamera.position.z=500;
+inset.add(new T.HemisphereLight(0xffffff,0x566886,1.7));
+const wheelGroup=new T.Group();inset.add(wheelGroup);
+function driveUI(){
+ press($('#drive'),playing);$('#drive').textContent=playing?'Pause drive':'Play drive';
+ $('#insetLabel').hidden=!(playing&&mode&&model);request();
+}
 function field(i){
- mode=i;tabs.forEach((t,j)=>press(t,i===j));
- if(i){
-  if((i===1||i===3)&&!userPaused&&!reduce.matches)drive(true);
-  az=yaw+Math.atan2(Math.sin(-.19-yaw),Math.cos(-.19-yaw));el=.24;
- }
- goal.set(+(i===1),+(i===2),+(i===3));
- target=i===3?3.6:i===1?2.15:1;scaleInfo();request();
+ if(model&&!reduce.matches)canvas.animate([{opacity:.45},{opacity:1}],{duration:220});
+ mode=i;selected=-1;pin.hidden=true;
+ tabs.forEach((t,j)=>press(t,i===j));
+ $('#centre').hidden=i!==3;$('#warp').hidden=i!==2;
+ probe.hidden=!i||!model;$('#scale i').hidden=!i||!model;
+ $('#orbit').hidden=!!i;$('#fit').hidden=!i;
+ $('#scale strong').textContent='';
+ $('#metric').textContent=model?'20 / 40 teeth · 2:1 reduction':'Loading mesh…';
+ driveUI();if(!model)return;
+ group.clear();wheelGroup.clear();dispose(model.field);model.field=null;
+ if(i){wheelGroup.add(...model.gears);result();if(i===2)fit()}
+ else resetModel();
+ request();
 }
+configure=async c=>{
+ const ticket=++version;
+ if(model){dispose(model.field);model.gears.forEach(dispose)}
+ group.clear();wheelGroup.clear();model=null;field(mode);
+ try{
+  if(!cache.has(c.id))cache.set(c.id,fetchRun(c));
+  const run=await cache.get(c.id);
+  if(ticket!==version)return;
+  model={...run,gears:[surface(run,1,alloy[0],-10*c.m),surface(run,2,alloy[1],20*c.m)]};
+  phase=0;field(mode);
+ }catch(err){
+  cache.delete(c.id);
+  if(ticket!==version)return;
+  console.error(err);$('#metric').textContent='Mesh unavailable. See the solver plots below.';
+ }
+};
 tabs.forEach((t,i)=>t.onclick=()=>field(i));
-configure=()=>{scaleInfo();request()};
+$('#drive').onclick=()=>{playing=!playing;driveUI()};
+wire.onclick=()=>{
+ lines=!lines;press(wire,lines);
+ for(const obj of [...(model?.gears||[]),model?.field])if(obj)obj.children[0].visible=lines;
+ request();
+};
+$('#peak').onclick=()=>focusNode(model.peaks[mode-1],true);
+$('#centre').onclick=()=>focusNode(model.peaks[4],true);
+$('#warp').onclick=()=>{const view=[yaw,pitch,roll,span,zoom,centre.clone()];warp=warp===1?100:1;$('#warp').textContent='Shape ×'+warp;press($('#warp'),warp!==1);field(mode);[az,el,roll,span,target]=view;yaw=az;pitch=el;zoom=target;centre.copy(view[5])};
+$('#fit').onclick=fit;
+$('#reset').onclick=()=>{phase=0;fit()};
 function draw(now){
- frame=0;if(!visible)return;
+ frame=0;if(!shown)return;
  const dt=last?Math.min(55,now-last):16;last=now;
- let moving=false;
- function mix(v,w,s){
-  if(reduce.matches||Math.abs(w-v)<.0001)return w;
-  moving=true;return v+(w-v)*(1-Math.exp(-dt/s));
+ const mix=(v,w)=>reduce.matches||Math.abs(v-w)<.0001?w:v+(w-v)*(1-Math.exp(-dt/82));
+ yaw=mix(yaw,az);pitch=mix(pitch,el);zoom=mix(zoom,target);
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const ratio=w/h;
+ if(model){
+  if(playing)phase=(phase+dt*.00055)%(Math.PI*4);
+  model.gears[0].rotation.z=phase;model.gears[1].rotation.z=-phase/2;
  }
- const c=cases[chosen];
- m=mix(m,c.m,160);b=mix(b,c.b,160);zoom=mix(zoom,target,140);
- const next=mix(angle,c.a,125);
- if(next!==angle){angle=next;geometry.forEach(g=>g.update(angle))}
- yaw=mix(yaw,az,80);pitch=mix(pitch,el,80);
- if(playing)phase-=dt*.00055;
- updateContact(phase,angle);
- for(const axis of ['x','y','z'])weights[axis]=mix(weights[axis],goal[axis],112);
- focus=mix(focus,mode===1||mode===3?1:0,140);
- gears[0].position.x=-20*m;gears[1].position.x=10*m;
- gears.forEach(g=>g.scale.set(m,m,b));
- gears[0].rotation.z=phase;
- gears[1].rotation.z=-phase/2;
- pair.rotation.set(pitch,yaw,.20,'XYZ');
- pair.position.set(10*m*focus,0,0).applyQuaternion(pair.quaternion);
- const ratio=canvas.clientWidth/Math.max(1,canvas.clientHeight);
- const h=Math.max(34.5/ratio,25)*Math.max(m,3.38)/zoom;
- Object.assign(camera,{left:-h*ratio,right:h*ratio,top:h,bottom:-h});
- camera.position.z=500;camera.updateProjectionMatrix();renderer.render(scene,camera);
- if(playing||moving)request();
+ group.rotation.set(pitch,yaw,roll,'YXZ');
+ group.position.copy(centre).applyQuaternion(group.quaternion).negate();
+ const full=mode&&span===34*model?.c.m;
+ const room=playing&&full?Math.min(w*.32,h*.45,200):0;
+ const side=ratio>=1.55?room/w:0,top=side?0:room*.91/h;
+ const half=span*Math.max((mode&&!full?1:.78)/(1-top),1/ratio/(1-side))/zoom;
+ Object.assign(camera,{left:-half*ratio*(1-side),right:half*ratio*(1+side),top:half*(1+top),bottom:-half*(1-top)});
+ camera.position.z=500;camera.updateProjectionMatrix();
+ renderer.setViewport(0,0,w,h);renderer.render(scene,camera);
+ if(model&&mode){
+  const point=new V().fromBufferAttribute(model.field.geometry.attributes.position,selected);
+  point.applyMatrix4(model.field.matrixWorld).project(camera);
+  const x=(1+point.x)*w/2,y=(1-point.y)*h/2;
+  const size=Math.round(Math.min(w*.32,h*.45,200));
+  pin.hidden=x<0||x>w||y<0||y>h||(playing&&x>w-size&&y<size*.82);
+  pin.style.left=canvas.offsetLeft+x+'px';pin.style.top=canvas.offsetTop+y+'px';
+  if(playing){
+   const m=model.c.m,H=Math.round(size*.82);
+   wheelGroup.rotation.set(.35,0,.12);wheelGroup.position.set(-10*m,0,0).applyQuaternion(wheelGroup.quaternion);
+   Object.assign(miniCamera,{left:-34*m,right:34*m,top:28*m,bottom:-28*m});miniCamera.updateProjectionMatrix();
+   renderer.setScissorTest(true);renderer.setScissor(w-size,h-H,size,H);renderer.setViewport(w-size,h-H,size,H);
+   renderer.setClearColor(0xe2eaf2,1);renderer.render(inset,miniCamera);
+   renderer.setClearColor(0,0);renderer.setScissorTest(false);
+   $('#insetLabel').style.top=canvas.offsetTop+H+'px';
+  }
+ }
+ if((playing&&model)||zoom!==target||yaw!==az||pitch!==el)request();
 }
-function magnify(k){target=Math.min(4,Math.max(.68,target*k));request()}
-$('#plus').onclick=()=>magnify(1.23);$('#minus').onclick=()=>magnify(1/1.23);
-$('#reset').onclick=()=>{field(0);target=1;az=yaw+Math.atan2(Math.sin(-.32-yaw),Math.cos(-.32-yaw));el=.53;phase=0;request()};
-$('#drive').onclick=()=>{userPaused=playing;drive(!playing)};
+function pick(e){
+ if(!model||!mode)return;
+ const b=canvas.getBoundingClientRect();
+ if(playing&&e.clientX>b.right-Math.min(b.width*.32,b.height*.45,200)&&e.clientY<b.top+Math.min(b.width*.32,b.height*.45,200)*.82)return;
+ ndc.set(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height);
+ ray.setFromCamera(ndc,camera);
+ const hit=ray.intersectObject(model.field,false)[0];if(!hit)return;
+ const p=model.field.worldToLocal(hit.point),pos=model.field.geometry.attributes.position,v=new V();
+ let best=Infinity;
+ for(const id of [hit.face.a,hit.face.b,hit.face.c,model.field.geometry.userData.opposite[hit.faceIndex]]){
+  const d=v.fromBufferAttribute(pos,id).distanceToSquared(p);
+  if(d<best){best=d;selected=id}
+ }
+ labelNode();request();
+}
+function magnify(k){target=Math.min(mode?span/.035:6,Math.max(mode?span/(model?.c.m||3)/60:.68,target*k));request()}
+$('#plus').onclick=()=>magnify(1.4);$('#minus').onclick=()=>magnify(1/1.4);
+canvas.onpointerup=e=>{if(drag&&e.isPrimary&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)pick(e)};
 canvas.onpointerdown=e=>{
  if(!e.isPrimary)return;
  canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch};az=yaw;el=pitch;
@@ -293,7 +360,7 @@ $('#expand').onclick=async()=>{
 document.addEventListener('fullscreenchange',()=>fullscreen(document.fullscreenElement===stage));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement)fullscreen(false)});
 new ResizeObserver(()=>{renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);request()}).observe(canvas);
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(stage);
-idleOrbit(stage,d=>{if(!drag){az+=d;request()}},$('#orbit'));
+new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;request()}).observe(stage);
+idleOrbit(stage,d=>{if(!drag&&!mode){az+=d;request()}},$('#orbit'));
 configure(cases[0]);
 })();
