@@ -89,7 +89,7 @@ for(const [x,y,z,w] of [[-3,5,6,1.04],[4,1,3,.55],[3,-4,-2,.9]]){
 const V=T.Vector3, group=new T.Group(), ray=new T.Raycaster(), ndc=new T.Vector2();
 scene.add(group);
 const tabs=[...$('#fields').children],pin=$('#probe-pin'),probe=$('#gear-readout'),wire=$('#mesh');
-let mode=0,model,version=0,playing=false,lines=false,phase=0,drag,shown=true,frame=0,last=0;
+let mode=0,model,version=0,playing=!reduce.matches,lines=false,phase=0,drag,shown=true,frame=0,last=0;
 let yaw=-.32,pitch=.53,az=yaw,el=pitch,roll=.2,selected=-1,zoom=1,target=1,span=85,warp=1;
 const centre=new V(),cache=new Map();
 
@@ -191,7 +191,7 @@ function focusNode(n,close){
 }
 function fit(){
  if(!model)return;
- if(!mode)resetModel();
+ if(!solved){closeUp=false;viewPair();driveUI()}
  else{
   focusNode(model.peaks[mode-1],false);
   const c=model.c;
@@ -221,39 +221,131 @@ function result(){
  $('#quantity').textContent=['','Equivalent stress','Total displacement','Pinion flank · nodal mean','Pinion fillets · principal stress'][mode];
  focusNode(peaks[mode-1],true);
 }
-const inset=new T.Scene(),miniCamera=new T.OrthographicCamera(-1,1,1,-1,1,1200);
-miniCamera.position.z=500;
-inset.add(new T.HemisphereLight(0xffffff,0x566886,1.7));
-const wheelGroup=new T.Group();inset.add(wheelGroup);
+// Qualitative motion only. One pitch-point solution cannot supply a history.
+let solved=false,closeUp=false;
+const phaseBar=$('#phase'),step=Math.PI/10;
+const moving=[10,-20].map(R=>new T.ShaderMaterial({
+ side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,
+ uniforms:{ramp:material.uniforms.ramp,R:{value:R},spin:{value:0},moduleSize:{value:3},
+  action:{value:new T.Vector2()},offsets:{value:new T.Vector2()},shares:{value:new T.Vector2()},
+  kind:{value:1},gain:{value:1}},
+ vertexShader:`uniform float spin,moduleSize,R;
+ varying vec2 p; varying vec3 eye;
+ void main(){
+  float c=cos(spin),s=sin(spin);
+  p=mat2(c,s,-s,c)*position.xy/moduleSize-vec2(R,0.);
+  eye=(modelViewMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*vec4(eye,1.);
+ }`,
+ fragmentShader:`uniform vec3 ramp[5];
+ uniform vec2 action,offsets,shares;
+ uniform float R,gain;
+ uniform int kind;
+ varying vec2 p; varying vec3 eye;
+ float spot(vec2 delta,float width){return exp(-dot(delta,delta)/(width*width));}
+ float pairField(float s,float load){
+  vec2 d=p-s*action;
+  // Rotate the loaded tooth's fillet about its own shaft.
+  float theta=(s/action.y+.40)/R;
+  vec2 root=(R-sign(R)*1.2)*vec2(cos(theta),sin(theta))-vec2(R,0.);
+  float bend=spot(p-root,.52);
+  if(kind==4)return R>0.?load*bend:0.;
+  if(kind==3)return sqrt(load)*spot(d,.27);
+  if(kind==1)return sqrt(load)*spot(d,.45)+load*(.40*bend+.18*spot(d,1.25));
+  return load*spot(d,1.05);
+ }
+ void main(){
+  float v=pairField(offsets.x,shares.x)+pairField(offsets.y,shares.y);
+  if(kind==2){
+   float radial=length(p+vec2(R,0.));
+   v=R>0.?radial/11.*(1.-.50*v):.49*v;
+  }
+  float f=clamp(gain*v,0.,1.)*4.;
+  vec3 c=f<1.?mix(ramp[0],ramp[1],f):f<2.?mix(ramp[1],ramp[2],f-1.):f<3.?mix(ramp[2],ramp[3],f-2.):mix(ramp[3],ramp[4],f-3.);
+  vec3 n=normalize(cross(dFdx(eye),dFdy(eye)));
+  gl_FragColor=vec4(c*(.66+.34*abs(n.z)),1.);
+ }`
+}));
+function rotatePair(){
+ const c=model.c,a=c.a*Math.PI/180,x=Math.sin(a),y=Math.cos(a);
+ // Distances along the line of action in modules. Adjacent pairs are one base pitch apart.
+ const base=Math.PI*y,s=phase%step/step*base;
+ const reach=r=>Math.sqrt((r+1)**2-(r*y)**2)-r*x;
+ const transfer=T.MathUtils.smoothstep(s,base-reach(20),reach(10));
+ model.gears.forEach((gear,j)=>{
+  gear.rotation.z=j?-phase/2:phase;
+  const u=moving[j].uniforms;
+  u.spin.value=gear.rotation.z;u.action.value.set(x,y);
+  u.offsets.value.set(s,s-base);u.shares.value.set(1-transfer,transfer);
+ });
+ if(mode){
+  if(playing)phaseBar.value=s/base*1000;
+  const angle=(Number(phaseBar.value)*.018).toFixed(1)+'°';
+  if(angle!==$('#angle').textContent)$('#angle').textContent=angle;
+ }
+}
 function driveUI(){
- press($('#drive'),playing);$('#drive').textContent=playing?'Pause drive':'Play drive';
- $('#insetLabel').hidden=!(playing&&mode&&model);request();
+ press($('#drive'),playing&&!solved);$('#drive').textContent=playing?'Pause drive':'Play drive';
+ $('#drive').hidden=solved;
+ $('#display').hidden=!mode;
+ press($('#motion'),!solved);press($('#static-run'),solved);
+ $('#scrub').hidden=solved||!mode;
+ $('#contact-view').hidden=solved;
+ press($('#contact-view'),closeUp);
+ request();
+}
+function viewPair(){
+ resetModel();
+ if(mode){
+  span=29*model.c.m;az=yaw=0;el=pitch=.17;roll=0;
+  if(closeUp){centre.set(0,0,0);span=4.3*model.c.m;el=pitch=0}
+ }
 }
 function field(i){
- if(model&&!reduce.matches)canvas.animate([{opacity:.45},{opacity:1}],{duration:220});
+ const keep=model&&mode&&i&&!solved&&group.children.includes(model.gears[0]);
+ if(model&&!reduce.matches)canvas.animate([{opacity:.62},{opacity:1}],{duration:180});
  mode=i;selected=-1;pin.hidden=true;
+ if(!i){solved=false;closeUp=false}
  tabs.forEach((t,j)=>press(t,i===j));
  $('#centre').hidden=i!==3;$('#warp').hidden=i!==2;
- probe.hidden=!i||!model;$('#scale i').hidden=!i||!model;
+ probe.hidden=!solved||!model;$('#scale i').hidden=!i||!model;
  $('#orbit').hidden=!!i;$('#fit').hidden=!i;
  $('#scale strong').textContent='';
  $('#metric').textContent=model?'20 / 40 teeth · 2:1 reduction':'Loading mesh…';
  driveUI();if(!model)return;
- group.clear();wheelGroup.clear();dispose(model.field);model.field=null;
- if(i){wheelGroup.add(...model.gears);result();if(i===2)fit()}
- else resetModel();
+ group.clear();dispose(model.field);model.field=null;
+ if(solved){result();if(i===2)fit();return}
+ const c=model.c,key=['','vm','u','peak','root'][i];
+ const gain=i?c[key]/Math.max(...cases.map(row=>row[key])):1;
+ model.gears.forEach((gear,j)=>{
+  gear.material=i?moving[j]:alloy[j];
+  const u=moving[j].uniforms;
+  u.kind.value=i;u.moduleSize.value=c.m;u.gain.value=gain;
+ });
+ if(i){
+  $('#metric').textContent='Low';$('#scale strong').textContent='High · illustrative';
+  $('#reference-value').textContent='Static '+c.id+'D peak · '+number(c[key])+unit();
+  phaseBar.value=phase%step/step*1000;
+ }
+ if(keep)group.add(...model.gears);else viewPair();
  request();
 }
+$('#motion').onclick=()=>{if(solved){solved=false;field(mode)}};
+$('#static-run').onclick=()=>{if(!solved){solved=true;field(mode)}};
+$('#contact-view').onclick=()=>{if(model){closeUp=!closeUp;viewPair();driveUI()}};
+phaseBar.oninput=()=>{
+ playing=false;phase=Math.floor(phase/step)*step+step*Math.min(.999999,Number(phaseBar.value)/1000);
+ driveUI();
+};
 configure=async c=>{
  const ticket=++version;
  if(model){dispose(model.field);model.gears.forEach(dispose)}
- group.clear();wheelGroup.clear();model=null;field(mode);
+ group.clear();model=null;field(mode);
  try{
   if(!cache.has(c.id))cache.set(c.id,fetchRun(c));
   const run=await cache.get(c.id);
   if(ticket!==version)return;
   model={...run,gears:[surface(run,1,alloy[0],-10*c.m),surface(run,2,alloy[1],20*c.m)]};
-  phase=0;field(mode);
+  field(mode);
  }catch(err){
   cache.delete(c.id);
   if(ticket!==version)return;
@@ -271,50 +363,39 @@ $('#peak').onclick=()=>focusNode(model.peaks[mode-1],true);
 $('#centre').onclick=()=>focusNode(model.peaks[4],true);
 $('#warp').onclick=()=>{const view=[yaw,pitch,roll,span,zoom,centre.clone()];warp=warp===1?100:1;$('#warp').textContent='Shape ×'+warp;press($('#warp'),warp!==1);field(mode);[az,el,roll,span,target]=view;yaw=az;pitch=el;zoom=target;centre.copy(view[5])};
 $('#fit').onclick=fit;
-$('#reset').onclick=()=>{phase=0;fit()};
+$('#reset').onclick=()=>{phase=0;phaseBar.value=0;fit()};
 function draw(now){
- frame=0;if(!shown)return;
+ frame=0;if(!shown||!model)return;
  const dt=last?Math.min(55,now-last):16;last=now;
  const mix=(v,w)=>reduce.matches||Math.abs(v-w)<.0001?w:v+(w-v)*(1-Math.exp(-dt/82));
  yaw=mix(yaw,az);pitch=mix(pitch,el);zoom=mix(zoom,target);
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  const ratio=w/h;
  if(model){
-  if(playing)phase=(phase+dt*.00055)%(Math.PI*4);
-  model.gears[0].rotation.z=phase;model.gears[1].rotation.z=-phase/2;
+  if(!solved){
+   if(playing)phase=(phase+dt*.00016)%(Math.PI*4);
+   rotatePair();
+  }
  }
  group.rotation.set(pitch,yaw,roll,'YXZ');
  group.position.copy(centre).applyQuaternion(group.quaternion).negate();
- const full=mode&&span===34*model?.c.m;
- const room=playing&&full?Math.min(w*.32,h*.45,200):0;
- const side=ratio>=1.55?room/w:0,top=side?0:room*.91/h;
- const half=span*Math.max((mode&&!full?1:.78)/(1-top),1/ratio/(1-side))/zoom;
- Object.assign(camera,{left:-half*ratio*(1-side),right:half*ratio*(1+side),top:half*(1+top),bottom:-half*(1-top)});
+ const overview=model&&mode&&!solved&&!closeUp;
+ const half=overview?model.c.m*Math.max(22.2,33/ratio)/zoom:span*Math.max(solved&&span!==34*model?.c.m?1:.78,1/ratio)/zoom;
+ Object.assign(camera,{left:-half*ratio,right:half*ratio,top:half,bottom:-half});
  camera.position.z=500;camera.updateProjectionMatrix();
  renderer.setViewport(0,0,w,h);renderer.render(scene,camera);
- if(model&&mode){
+ if(model&&solved){
   const point=new V().fromBufferAttribute(model.field.geometry.attributes.position,selected);
   point.applyMatrix4(model.field.matrixWorld).project(camera);
   const x=(1+point.x)*w/2,y=(1-point.y)*h/2;
-  const size=Math.round(Math.min(w*.32,h*.45,200));
-  pin.hidden=x<0||x>w||y<0||y>h||(playing&&x>w-size&&y<size*.82);
+  pin.hidden=x<0||x>w||y<0||y>h;
   pin.style.left=canvas.offsetLeft+x+'px';pin.style.top=canvas.offsetTop+y+'px';
-  if(playing){
-   const m=model.c.m,H=Math.round(size*.82);
-   wheelGroup.rotation.set(.35,0,.12);wheelGroup.position.set(-10*m,0,0).applyQuaternion(wheelGroup.quaternion);
-   Object.assign(miniCamera,{left:-34*m,right:34*m,top:28*m,bottom:-28*m});miniCamera.updateProjectionMatrix();
-   renderer.setScissorTest(true);renderer.setScissor(w-size,h-H,size,H);renderer.setViewport(w-size,h-H,size,H);
-   renderer.setClearColor(0xe2eaf2,1);renderer.render(inset,miniCamera);
-   renderer.setClearColor(0,0);renderer.setScissorTest(false);
-   $('#insetLabel').style.top=canvas.offsetTop+H+'px';
-  }
  }
- if((playing&&model)||zoom!==target||yaw!==az||pitch!==el)request();
+ if((playing&&!solved&&model)||zoom!==target||yaw!==az||pitch!==el)request();
 }
 function pick(e){
- if(!model||!mode)return;
+ if(!model||!solved)return;
  const b=canvas.getBoundingClientRect();
- if(playing&&e.clientX>b.right-Math.min(b.width*.32,b.height*.45,200)&&e.clientY<b.top+Math.min(b.width*.32,b.height*.45,200)*.82)return;
  ndc.set(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height);
  ray.setFromCamera(ndc,camera);
  const hit=ray.intersectObject(model.field,false)[0];if(!hit)return;
